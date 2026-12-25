@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Candito Linear · 力量/控制 · 8 周</title>
+<style>
+  :root{
+    --bg:#f3f1ea;
+    --card:#ffffff;
+    --ink:#15171a;
+    --muted:#7b776c;
+    --line:#e5e1d6;
+    --sq:#cf5a12; --sq-bg:#fff1e6;
+    --bn:#2453d4; --bn-bg:#ebf1ff;
+    --dl:#6d28d9; --dl-bg:#f2ecff;
+    --acc:#0e7b72; --acc-bg:#e3f5f2;
+    --num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);
+    font-family:"Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(1000px 520px at 88% -8%, #fff6df 0, rgba(255,246,223,0) 62%),
+      radial-gradient(820px 460px at -8% 0%, #eaf0ff 0, rgba(234,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  button{font-family:inherit}
+
+  /* ============ Top bar ============ */
+  .topbar{background:#121316;color:#f4f2ec;padding:16px 22px 15px;}
+  .topbar-inner{max-width:1136px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand-mark{width:42px;height:42px;flex:none;border-radius:12px;background:linear-gradient(140deg,#f7c766,#e07b1a);color:#141414;display:grid;place-items:center;font:800 19px var(--num);letter-spacing:-.5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+  .brand h1{margin:0;font-size:19px;letter-spacing:.3px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:8px}
+  .brand .ver{font:700 10.5px var(--num);letter-spacing:1px;background:#f3b24c;color:#1b1408;padding:3px 6px;border-radius:6px;vertical-align:2px}
+  .brand p{margin:3px 0 0;font-size:11.5px;color:#9aa0a6;letter-spacing:.3px}
+
+  .rm-panel{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .rm-group{display:flex;flex-direction:column;gap:5px}
+  .rm-group label{font-size:11px;color:#a2a8ae;display:flex;align-items:center;gap:6px;letter-spacing:.3px;user-select:none}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .dot-sq{background:#f3a15c}.dot-bn{background:#8fb2ff}.dot-dl{background:#b79aff}.dot-acc{background:#63cfc4}
+  .rm-field{display:flex;align-items:center;background:#1c1f23;border:1px solid #34383f;border-radius:11px;padding:0 10px 0 4px;height:42px;transition:border-color .15s}
+  .rm-field:focus-within{border-color:#f5c451}
+  .rm-field input{width:74px;border:0;outline:0;background:transparent;color:#fff;font:600 19px var(--num);text-align:right;padding:0 4px 0 0;-moz-appearance:textfield}
+  .rm-field input::-webkit-outer-spin-button,.rm-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .rm-field .u{font-size:11px;color:#8e949b;font-weight:600}
+  .unit-toggle{display:flex;background:#1c1f23;border:1px solid #34383f;border-radius:11px;padding:3px;height:42px;align-items:center}
+  .unit-toggle button{border:0;background:transparent;color:#9aa0a6;padding:0 12px;height:34px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s}
+  .unit-toggle button.on{background:#f5f2e9;color:#111}
+  .ghost-btn{border:1px solid #3a3e45;background:transparent;color:#d8d4c9;height:42px;padding:0 13px;border-radius:11px;font-size:12.5px;font-weight:600;cursor:pointer;letter-spacing:.3px;transition:all .12s}
+  .ghost-btn:hover{border-color:#f5c451;color:#f5c451}
+
+  /* ============ Week nav ============ */
+  .weeknav{position:sticky;top:0;z-index:30;background:rgba(243,241,234,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .weeknav-inner{max-width:1180px;margin:0 auto;display:flex;gap:7px;padding:10px 22px;overflow-x:auto;scrollbar-width:none}
+  .weeknav-inner::-webkit-scrollbar{display:none}
+  .wk-btn{flex:none;border:1px solid transparent;background:transparent;padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:600;color:#5d5a50;cursor:pointer;white-space:nowrap;transition:all .12s}
+  .wk-btn:hover{background:#e8e4d9;color:var(--ink)}
+  .wk-btn.active{background:#15171a;color:#fff;box-shadow:0 5px 14px -6px rgba(0,0,0,.4)}
+  .wk-sep{flex:none;width:1px;background:var(--line);margin:6px 4px}
+
+  /* ============ Main ============ */
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 56px;min-height:60vh}
+  .week-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .kicker{font:600 11px Consolas,"SFMono-Regular",Menlo,monospace;letter-spacing:2.4px;color:var(--muted)}
+  .week-title{margin:5px 0 0;font-size:34px;letter-spacing:-.5px;line-height:1.15;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .week-tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#e8f0ff;color:#2453d4;letter-spacing:.5px;white-space:nowrap}
+  .goal{color:#6b675c;font-size:13.5px;margin-top:7px}
+  .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:#3d3a33;height:38px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
+  .btn:hover{border-color:#c9c4b5;background:#fbfaf6}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .btn.primary{background:#15171a;color:#fff;border-color:#15171a}
+  .btn.primary:hover{background:#2a2d32}
+
+  .week-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 18px}
+  .vpill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;color:#4b483f;font-weight:600;white-space:nowrap}
+  .vpill i{width:8px;height:8px;border-radius:50%;background:var(--vc);display:inline-block}
+  .vpill b{font-family:var(--num);font-size:14px;font-weight:700}
+  .vc-sq{--vc:var(--sq)}.vc-bn{--vc:var(--bn)}.vc-dl{--vc:var(--dl)}.vc-acc{--vc:var(--acc)}
+  .rm-note{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:2px}
+  .rm-note b{color:#3d3a33;font-weight:600}
+  .inc-flag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#e2f4e8;color:#1b7a44;white-space:nowrap}
+  .linkbtn{border:0;background:transparent;padding:0;color:#2453d4;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .linkbtn:hover{color:#163a9c}
+
+  .callout{background:#f2f6ff;border:1px solid #d6e3ff;border-radius:16px;padding:13px 18px;margin:0 0 18px;font-size:13px;line-height:1.75;color:#2c3f6b}
+  .callout.amber{background:#fff9e8;border-color:#f0e2b6;color:#5a4b22}
+  .callout-title{font-weight:700;font-size:13px;margin-bottom:2px;letter-spacing:.3px}
+  .callout.amber .callout-title{color:#8a6414}
+  .callout ul{margin:0;padding-left:18px}
+  .callout li{margin:2px 0}
+  .callout b{font-weight:700}
+  .callout p{margin:0}
+
+  .print-only{display:none}
+
+  /* ============ Day cards ============ */
+  .days-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .day-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:17px 20px 9px;box-shadow:0 12px 28px -24px rgba(40,32,10,.35)}
+  .day-head{display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding-bottom:12px;flex-wrap:wrap}
+  .day-num{background:#15171a;color:#fff;border-radius:8px;padding:4px 8px;font:700 12px var(--num);letter-spacing:.9px;white-space:nowrap}
+  .day-title{font-weight:700;font-size:17px}
+  .day-sub{font-size:11px;color:#9c978a;letter-spacing:.3px}
+  .day-tag{font-size:11px;color:#8a6a1f;background:#fff4d6;border-radius:999px;padding:2px 8px;font-weight:600;white-space:nowrap}
+  .day-tag.ctrl{background:#e2f4e8;color:#1b7a44}
+  .day-meta{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+  .ex-list{list-style:none;margin:0;padding:0}
+  .ex{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;padding:13px 0 13px 12px;border-left:3px solid var(--lc);margin-left:-2px}
+  .ex + .ex{border-top:1px dashed #eeeade}
+  .lift-sq{--lc:var(--sq);--lbg:var(--sq-bg)}
+  .lift-bn{--lc:var(--bn);--lbg:var(--bn-bg)}
+  .lift-dl{--lc:var(--dl);--lbg:var(--dl-bg)}
+  .lift-acc{--lc:var(--acc);--lbg:var(--acc-bg)}
+  .ex-namecell{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+  .ex-name{font-size:16px;font-weight:700;line-height:1.25;letter-spacing:.2px}
+  .ex-tags{display:flex;gap:4px;flex-wrap:wrap}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--lbg);color:var(--lc);letter-spacing:.3px;white-space:nowrap}
+  .tag-opt{background:#f1efe8;color:#6b675c}
+  .ex-en{font-size:10.5px;color:#9c978a;line-height:1.45;letter-spacing:.1px}
+  .ex-en span{white-space:nowrap;margin-right:7px}
+  .ex-note{font-size:10.5px;color:#8d887b;line-height:1.4}
+  .ex-schemes{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0}
+  .sch{display:grid;grid-template-columns:minmax(84px,1fr) auto 92px;gap:8px;align-items:center}
+  .sch-main{font-size:13.5px;color:#3d3a33;font-weight:500;white-space:nowrap}
+  .sch-main b{font-family:var(--num);font-size:18px;font-weight:700;margin:0 1px}
+  .inc-chip{font:700 11.5px var(--num);background:#f1efe8;color:#5d5a50;border-radius:8px;padding:4px 8px;white-space:nowrap;letter-spacing:.2px}
+  .sch-wt{justify-self:end;white-space:nowrap;line-height:1}
+  .sch-wt b{font-family:var(--num);font-size:25px;font-weight:700;color:var(--lc);letter-spacing:.3px}
+  .sch-wt small{font-size:11px;color:#8f8a7d;font-weight:600;margin-left:3px}
+  .sch-wt.alt{font-size:12px;font-weight:700;color:#8b867a;border:1px dashed #d6d1c3;border-radius:8px;padding:5px 9px;letter-spacing:1px;background:#fbfaf6}
+  .sch-wt .wt-empty{font-family:var(--num);font-size:22px;color:#c4bfb1;font-weight:700}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:12px;line-height:1.6}
+  .legend b{color:#5d5a50}
+
+  /* ============ Overview ============ */
+  .ov-card{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:auto;box-shadow:0 12px 28px -24px rgba(40,32,10,.35);margin-top:18px}
+  .ov-table{width:100%;min-width:900px;border-collapse:collapse}
+  .ov-table th{background:#faf8f2;text-align:left;font-size:12px;letter-spacing:.4px;color:#55524a;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:700}
+  .ov-table th.grp{text-align:center;font-size:10.5px;letter-spacing:1.8px;color:#8b8679;padding-top:11px;padding-bottom:8px}
+  .ov-table th.grp.ctrl{color:#3b7a58}
+  .ov-table th .dot{margin-right:6px;vertical-align:1px}
+  .ov-table td{padding:11px 14px;border-bottom:1px solid #efebe0;vertical-align:middle;font-size:12.5px}
+  .ov-table td:first-child{min-width:110px;width:110px;position:sticky;left:0;background:#fff;z-index:1}
+  .ov-table th:first-child{position:sticky;left:0;z-index:3}
+  .ov-table tr:last-child td{border-bottom:0}
+  .ov-table tbody tr{cursor:pointer;transition:background .1s}
+  .ov-table tbody tr:hover{background:#fbfaf5}
+  .ov-table tbody tr:hover td:first-child{background:#fbfaf5}
+  .ov-week{font-weight:700;font-size:14px;white-space:nowrap}
+  .ov-goal{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+  .ov-cell{white-space:nowrap}
+  .ov-wt{font-family:var(--num);font-size:16px;font-weight:700;color:var(--lc);letter-spacing:.2px}
+  .ov-u{font-size:10.5px;color:#8f8a7d;font-weight:600;margin-left:3px}
+  .ov-sq{--lc:var(--sq)}.ov-bn{--lc:var(--bn)}.ov-dl{--lc:var(--dl)}
+  .ov-note{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:4px}
+
+  /* ============ Notes / footer ============ */
+  footer.notes{max-width:1180px;margin:0 auto;padding:0 22px 70px}
+  .notes-head{font-size:12px;font-weight:700;letter-spacing:2px;color:var(--muted);margin:24px 0 10px}
+  details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 18px;margin-bottom:9px}
+  details summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:14px;list-style-position:inside;color:#2b2d31}
+  details summary::marker{color:#b9b3a3}
+  details .note-body{padding:0 0 15px;font-size:13px;line-height:1.85;color:#4d4a42}
+  details .note-body ul{margin:0;padding-left:18px}
+  details .note-body p{margin:0 0 6px}
+  details .note-body b{color:#26282c}
+  .src{font-size:11.5px;color:#989382;line-height:1.8;margin:14px 2px 0}
+  .src a{color:#6d6a5f;text-decoration:underline;text-underline-offset:2px}
+
+  /* ============ Dialog ============ */
+  dialog.ovdlg{border:0;border-radius:20px;padding:0;width:min(640px,94vw);max-height:88vh;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);color:var(--ink);overflow:hidden}
+  dialog.ovdlg::backdrop{background:rgba(15,15,16,.45);backdrop-filter:blur(2px)}
+  .ovdlg-inner{display:flex;flex-direction:column;max-height:88vh;background:#fff}
+  .ovdlg-head{display:flex;justify-content:space-between;gap:14px;padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+  .ovdlg-head h3{margin:0;font-size:18px;letter-spacing:.2px}
+  .ovdlg-head p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.55}
+  .dlg-close{border:0;background:#f3f1ea;width:32px;height:32px;border-radius:9px;font-size:18px;cursor:pointer;color:#5d5a50;flex:none}
+  .dlg-close:hover{background:#e8e4d9}
+  .ovdlg-body{padding:8px 22px 6px;overflow:auto}
+  .ovdlg-table{width:100%;border-collapse:collapse;font-size:13px}
+  .ovdlg-table th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:700;padding:8px 6px 6px;letter-spacing:.4px;white-space:nowrap}
+  .ovdlg-table td{padding:6px;border-top:1px solid #f0ece2;vertical-align:middle}
+  .ovdlg-table td:first-child{font-weight:600;white-space:nowrap;padding-left:0}
+  .ovdlg-table td .grp-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#eef1f5;color:#5d6b7e;margin-right:7px}
+  .ovdlg-table td .grp-tag.ctrl{background:#e2f4e8;color:#1b7a44}
+  .ov-in{width:96px;height:36px;border:1px solid #ddd8ca;border-radius:9px;padding:0 9px;font:600 15px var(--num);text-align:right;outline:0;background:#fcfbf8;color:#15171a}
+  .ov-in:focus{border-color:#2453d4;background:#fff}
+  .ov-in.set{border-color:#2453d4;background:#f2f6ff}
+  .inc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0 12px;font-size:13px;color:#3d3a33;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .inc-row .inc-lab{font-weight:700}
+  .inc-row .u-inline{font-size:12px;color:var(--muted);font-weight:600}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.5}
+  .ov-eff{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .ovdlg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 22px 16px;border-top:1px solid var(--line);background:#fbfaf6;flex-wrap:wrap}
+
+  /* ============ Responsive ============ */
+  @media (max-width: 980px){
+    .days-grid{grid-template-columns:1fr}
+  }
+  @media (max-width: 720px){
+    .topbar{padding:14px 14px 13px}
+    .brand h1{font-size:17px}
+    .rm-panel{width:100%;gap:8px}
+    .rm-group{flex:1;min-width:86px}
+    .rm-field{width:100%;padding-right:6px}
+    .rm-field input{width:100%;flex:1;min-width:0}
+    .unit-toggle,.ghost-btn{height:42px}
+    .weeknav-inner{padding:9px 14px}
+    main{padding:20px 14px 44px}
+    footer.notes{padding:0 14px 50px}
+    .week-title{font-size:27px}
+    .day-card{padding:15px 14px 7px}
+    .day-meta{margin-left:0;width:100%}
+  }
+  @media (max-width: 560px){
+    .ex{grid-template-columns:1fr;gap:8px;padding:13px 0 13px 11px}
+    .ex-namecell{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 8px}
+    .ex-en{flex-basis:100%}
+    .ex-note{flex-basis:100%}
+    .sch{grid-template-columns:minmax(94px,1fr) auto auto;gap:8px}
+    .sch-wt b{font-size:23px}
+    .inc-chip{font-size:10.5px;padding:3px 6px}
+  }
+  @media (max-width: 760px){
+    .ov-card{overflow:visible;background:transparent;border:0;box-shadow:none;margin-top:14px}
+    .ov-table{display:block;min-width:0}
+    .ov-table thead{display:none}
+    .ov-table tbody{display:block}
+    .ov-table tr{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:12px;padding:12px 14px;box-shadow:0 12px 28px -24px rgba(40,32,10,.35)}
+    .ov-table td{display:block;min-width:0;width:auto;padding:5px 0;border:0}
+    .ov-table td:first-child{position:static;width:auto;min-width:0;background:transparent;border-bottom:1px dashed var(--line);margin-bottom:6px;padding:0 0 9px}
+    .ov-table td:not(:first-child){margin-top:2px}
+    .ov-table td:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin-bottom:1px}
+  }
+
+  /* ============ Print ============ */
+  @page{size:A4;margin:10mm}
+  @media print{
+    body{background:#fff}
+    .topbar,.weeknav,.head-actions,.legend,.rm-note,#stDialog{display:none!important}
+    main{padding:0;max-width:none}
+    .print-only{display:block!important;font-size:11px;color:#333;margin:5px 0 8px}
+    .days-grid{grid-template-columns:1fr;gap:8px}
+    .day-card{box-shadow:none;break-inside:avoid;page-break-inside:avoid;border-color:#ccc;padding:9px 13px 4px;border-radius:12px}
+    .day-head{padding-bottom:8px}
+    .day-title{font-size:15px}
+    .day-num{font-size:11px;padding:3px 7px}
+    .day-meta{font-size:11px}
+    .week-head{margin-bottom:0}
+    .week-title{font-size:24px}
+    .week-meta{margin:8px 0 9px}
+    .vpill{padding:4px 9px;font-size:11.5px}
+    .callout{padding:9px 13px;margin-bottom:10px;font-size:11.5px;line-height:1.6}
+    .ex{padding:6px 0 6px 10px;gap:8px;grid-template-columns:110px minmax(0,1fr)}
+    .ex-name{font-size:14px}
+    .ex-en{font-size:8.8px;line-height:1.3}
+    .ex-note{font-size:8.8px;line-height:1.3}
+    .ex-tags{gap:3px}
+    .tag{font-size:9px;padding:1px 5px}
+    .ex-schemes{gap:4px}
+    .sch-main{font-size:11.5px}
+    .sch-main b{font-size:14px}
+    .inc-chip{font-size:10px;padding:2px 6px}
+    .sch-wt b{font-size:18px}
+    .sch-wt.alt{font-size:10px;padding:3px 7px}
+    footer.notes{padding:0}
+    details{break-inside:avoid}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">CL</div>
+      <div>
+        <h1>Candito Linear <span class="ver">力量 / 控制</span></h1>
+        <p>Candito Linear Program · 4 天/周 · 线性递增 · 8 周视图</p>
+      </div>
+    </div>
+    <div class="rm-panel" aria-label="1RM 设置">
+      <div class="rm-group" data-lift="sq">
+        <label><span class="dot dot-sq"></span>深蹲 1RM</label>
+        <div class="rm-field"><input class="rm-input" data-lift="sq" type="number" inputmode="decimal" step="0.5" min="0" aria-label="深蹲 1RM"><span class="u">kg</span></div>
+      </div>
+      <div class="rm-group" data-lift="bn">
+        <label><span class="dot dot-bn"></span>卧推 1RM</label>
+        <div class="rm-field"><input class="rm-input" data-lift="bn" type="number" inputmode="decimal" step="0.5" min="0" aria-label="卧推 1RM"><span class="u">kg</span></div>
+      </div>
+      <div class="rm-group" data-lift="dl">
+        <label><span class="dot dot-dl"></span>硬拉 1RM</label>
+        <div class="rm-field"><input class="rm-input" data-lift="dl" type="number" inputmode="decimal" step="0.5" min="0" aria-label="硬拉 1RM"><span class="u">kg</span></div>
+      </div>
+      <div class="unit-toggle" role="group" aria-label="单位">
+        <button type="button" data-unit="kg" class="on">kg</button>
+        <button type="button" data-unit="lbs">lbs</button>
+      </div>
+      <button type="button" class="ghost-btn" id="openStart">起始重量</button>
+    </div>
+  </div>
+</header>
+
+<nav class="weeknav" aria-label="周次导航">
+  <div class="weeknav-inner" id="weekNav"></div>
+</nav>
+
+<main id="main"></main>
+
+<footer class="notes">
+  <div class="notes-head">使用说明 &amp; 备注</div>
+
+  <details open>
+    <summary>这份计划是什么、我用的什么源</summary>
+    <div class="note-body">
+      <ul>
+        <li>计划：Candito Linear Program · <b>力量 / 控制（Strength / Control）</b> 模板 —— 原作者 Jonnie Candito，官方 PDF《Candito Linear Programming》。Control 是他推荐给大多数人、也最适合补深蹲/硬拉技术的版本（暂停深蹲、暂停硬拉、Spoto 卧推）。</li>
+        <li>对照来源：官方 PDF 的 2016 中文全文翻译（陈柏龄的酱油台，郭雨明译）+ Durata（From Original Source）Control 页 + Dr Workout + IRONMIND 逐周排表交叉核对，核心组次和起始重量规则一致。按官方 PDF 的更新版：上肢重日的第 4 个动作是「上背竖直拉」，不是二头弯举。</li>
+        <li>Candito Linear 本身是<b>无固定周数</b>的线性计划（加到停滞为止）。本页展示前 <b>8 周</b>：每周 4 天模板不变，重量每周按固定增量线性加；8 周后可以测新 1RM，或按同样规则继续加。</li>
+        <li>每周的安排：<b>周一 下肢重</b>（深蹲 3×6、硬拉 2×6）→ <b>周二 上肢重</b>（卧推 3×6 + 上背/肩）→ <b>周四 控制下肢</b>（暂停深蹲 6×4、暂停硬拉 3×4）→ <b>周五 控制上肢</b>（Spoto 卧推 6×4 + 暂停划船/肩/上背）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>起始重量与每周递增（原 PDF 规则）</summary>
+    <div class="note-body">
+      <ul>
+        <li><b>重日</b>：选一个能稳稳做完 3×6、没有失败风险的重量——大约是 1RM 的 <b>75–80%</b>（页面默认按 <b>77.5%</b> 预填）。</li>
+        <li><b>控制日</b>：从约 <b>70% 1RM</b> 开始（6×4 组数多，暂停变式更难）。</li>
+        <li>之后<b>每周 +5 lb / 2.5 kg</b> 左右（原文 0–10 lb/周：状态好可 +10 lb / 5 kg，酸痛/没睡好可以持平）。</li>
+        <li>辅助动作：<b>上背水平拉（划船）</b>每周 +0–10 lb；<b>肩、上背竖直拉</b>每 3 周 +0–10 lb。页面按默认 +2.5 kg 显示。</li>
+        <li>页面上的重量全部由「起始重量 + (周数 − 1) × 每周增量」实时计算；点顶部 <b>「起始重量」</b> 可以逐项手动覆盖起始重量、改每周增量。留空的项目按 1RM 自动算（重日 77.5%、控制日 70%）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>失败 / 重置规则（很重要，来自原 PDF）</summary>
+    <div class="note-body">
+      <ul>
+        <li>重日某个动作没完成（miss）：<b>下周该动作降 15 lb（7.5 kg）</b>，其他动作照常加重。只影响失败的那个动作。</li>
+        <li>同一个动作重置 3 次后：改成<b>每 2 周加一次</b>重量。</li>
+        <li>按每 2 周加一次还失败 3 次：暂停线性计划，换 <b>Candito 6-Week</b> 作为切换/休息（可以线性计划 ↔ 6-Week 交替跑）。</li>
+        <li><b>控制日不应做到有失败风险</b>；如果重日练完很酸痛，控制日可以不加重（保持上周重量）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>辅助动作 &amp; 选做动作</summary>
+    <div class="note-body">
+      <ul>
+        <li><b>上背水平拉 / 肩 / 上背竖直拉</b>：从原 PDF 的建议里各选 1 个动作，<b>至少坚持 4 周</b>再换。水平拉：哑铃划船、杠铃划船、任何器械上背动作；肩：坐姿哑铃推举、站姿哑铃推举、军推、坐姿杠铃推举、器械；竖直拉：负重引体、负重反手引体、高位下拉。</li>
+        <li><b>选做动作</b>：每天 2 个槽位，3×8–12，组间 1–2 分钟，每次训练都可以换。上肢例子：三角肌后束飞鸟、三头下压、窄握卧推、上斜哑铃卧推、侧平举、面拉、二头弯举；下肢例子：腿举、腿弯举、前蹲（轻重量）、直腿硬拉、单腿腿举、过顶深蹲、抓举握硬拉。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>休息时间、热身、3 天版</summary>
+    <div class="note-body">
+      <ul>
+        <li><b>组间休息</b>：重日 3–10 分钟（页面显示 5 分钟，可以更久）；控制日约 3 分钟；选做 1–2 分钟。控制日动作说明：暂停深蹲底部停 1–2 秒；暂停硬拉刚离地即停约 1 秒；Spoto 卧推在离胸 2–3 cm 处停约 1 秒；暂停划船在顶峰收缩时停 1 秒。</li>
+        <li><b>热身</b>：表中的组数不含热身组。用同样的动作从轻重量开始逐级加到工作重量（例如空杆 → 40% → 50% → 60% → 工作组），关节不适就多做热身。</li>
+        <li><b>3 天版</b>：保留周一、周二两个重日，周四/周五的控制日隔周交替（周一、三、五练）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <p class="src">数据来源：Jonnie Candito《Candito Linear Programming》官方 PDF（canditotraininghq.com/free-programs/）的中文全文翻译（<a href="https://m.sohu.com/n/475170631/" target="_blank" rel="noopener">陈柏龄的酱油台</a>，2016），并与 <a href="https://getdurata.app/programs/candito-linear-control/" target="_blank" rel="noopener">Durata · Candito Linear Program: Control</a>、<a href="https://www.drworkout.fitness/jonnie-candito-linear-program/" target="_blank" rel="noopener">Dr Workout</a>、<a href="https://iron-mind.ru/programs/can-linear-control" target="_blank" rel="noopener">IRONMIND</a> 交叉核对。本页只做可视化整理。</p>
+</footer>
+
+<dialog id="stDialog" class="ovdlg">
+  <div class="ovdlg-inner">
+    <div class="ovdlg-head">
+      <div>
+        <h3>起始重量 &amp; 每周递增</h3>
+        <p>留空的项按 1RM 自动算：重日 77.5%、控制日 70%。需要时逐项手动覆盖。</p>
+      </div>
+      <button type="button" class="dlg-close" id="stClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ovdlg-body">
+      <div class="inc-row">
+        <span class="inc-lab">每周递增</span>
+        <input class="ov-in" id="incInput" type="number" inputmode="decimal" step="0.5" min="0" aria-label="每周递增">
+        <span class="u-inline" id="incUnit">kg</span>
+        <span class="hint">原文建议每周 0–10 lb（约 0–5 kg）；默认 2.5 kg（5 lb）</span>
+      </div>
+      <table class="ovdlg-table">
+        <thead><tr><th>动作</th><th>第 1 周起始重量</th></tr></thead>
+        <tbody id="stRows"></tbody>
+      </table>
+    </div>
+    <div class="ovdlg-foot">
+      <button type="button" class="btn" id="stClear">恢复自动起始重量</button>
+      <button type="button" class="btn primary" id="stDone">完成</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const DATA = {"version":"Candito Linear · Strength / Control","defaults":{"unit":"kg","weeks":8,"rm":{"sq":140,"bn":112,"dl":175},"inc":{"kg":2.5,"lbs":5}},"startDefs":[{"id":"hsq","label":"深蹲 3×6","rm":"sq","ratio":0.775,"group":"重日"},{"id":"hbn","label":"卧推 3×6","rm":"bn","ratio":0.775,"group":"重日"},{"id":"hdl","label":"硬拉 2×6","rm":"dl","ratio":0.775,"group":"重日"},{"id":"psq","label":"暂停深蹲 6×4","rm":"sq","ratio":0.7,"group":"控制日"},{"id":"spoto","label":"Spoto 卧推 6×4","rm":"bn","ratio":0.7,"group":"控制日"},{"id":"pdl","label":"暂停硬拉 3×4","rm":"dl","ratio":0.7,"group":"控制日"}],"days":[{"id":"d1","name":"周一 · 下肢重","sub":"Heavy Lower","tag":"重日","items":[{"id":"hsq","name":"深蹲","en":"Squat","lift":"sq","tag":"主项","sets":3,"reps":"6","rest":300,"prog":"linear","ratio":0.775,"note":""},{"id":"hdl","name":"硬拉","en":"Deadlift","lift":"dl","tag":"主项","sets":2,"reps":"6","rest":300,"prog":"linear","ratio":0.775,"note":""},{"id":"opt1","name":"选做动作 1","en":"Optional 1","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"},{"id":"opt2","name":"选做动作 2","en":"Optional 2","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"}]},{"id":"d2","name":"周二 · 上肢重","sub":"Heavy Upper","tag":"重日","items":[{"id":"hbn","name":"卧推","en":"Bench Press","lift":"bn","tag":"主项","sets":3,"reps":"6","rest":180,"prog":"linear","ratio":0.775,"note":""},{"id":"row1","name":"上背水平拉","en":"Upper Back #1 · Horizontal","lift":"acc","tag":"辅助","sets":3,"reps":"6","rest":180,"prog":"accWeek","note":"划船类 · 自选动作"},{"id":"sh","name":"肩部","en":"Shoulder","lift":"acc","tag":"辅助","sets":1,"reps":"6","rest":120,"prog":"acc3week","note":"推举类 · 自选动作"},{"id":"vpull","name":"上背竖直拉","en":"Upper Back #2 · Vertical","lift":"acc","tag":"辅助","sets":1,"reps":"6","rest":120,"prog":"acc3week","note":"引体 / 高位下拉 · 自选"},{"id":"opt1","name":"选做动作 1","en":"Optional 1","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"},{"id":"opt2","name":"选做动作 2","en":"Optional 2","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"}]},{"id":"d3","name":"周四 · 控制下肢","sub":"Control Lower","tag":"控制日","items":[{"id":"psq","name":"暂停深蹲","en":"Pause Squat","lift":"sq","tag":"变式","sets":6,"reps":"4","rest":180,"prog":"linear","ratio":0.7,"note":"底部停 1–2 秒"},{"id":"pdl","name":"暂停硬拉","en":"Pause Deadlift","lift":"dl","tag":"变式","sets":3,"reps":"4","rest":180,"prog":"linear","ratio":0.7,"note":"刚离地即停 1 秒"},{"id":"opt1","name":"选做动作 1","en":"Optional 1","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"},{"id":"opt2","name":"选做动作 2","en":"Optional 2","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"}]},{"id":"d4","name":"周五 · 控制上肢","sub":"Control Upper","tag":"控制日","items":[{"id":"spoto","name":"Spoto 卧推","en":"Spoto Press","lift":"bn","tag":"变式","sets":6,"reps":"4","rest":180,"prog":"linear","ratio":0.7,"note":"离胸 2–3 cm 处停 1 秒"},{"id":"prow","name":"暂停上背水平拉","en":"Pause Upper Back","lift":"acc","tag":"辅助","sets":6,"reps":"4","rest":180,"prog":"accWeek","note":"划船顶峰停 1 秒 · 自选"},{"id":"sh2","name":"肩部","en":"Shoulder","lift":"acc","tag":"辅助","sets":1,"reps":"10","rest":120,"prog":"acc3week","note":"自选动作"},{"id":"vpull2","name":"上背竖直拉","en":"Upper Back #2 · Vertical","lift":"acc","tag":"辅助","sets":1,"reps":"10","rest":120,"prog":"acc3week","note":"自选动作"},{"id":"opt1","name":"选做动作 1","en":"Optional 1","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"},{"id":"opt2","name":"选做动作 2","en":"Optional 2","lift":"acc","tag":"选做","sets":3,"reps":"8–12","rest":90,"prog":"none","note":"自选 · 每次可换"}]}]};
+const NW = DATA.defaults.weeks;
+const LIFTS = ['sq', 'bn', 'dl'];
+const LIFT_LABEL = { sq: '深蹲', bn: '卧推', dl: '硬拉', acc: '辅助' };
+const START_DEFS = DATA.startDefs;
+const START_BY_ID = {};
+START_DEFS.forEach(function (d) { START_BY_ID[d.id] = d; });
+
+const state = {
+  view: 1,
+  unit: DATA.defaults.unit || 'kg',
+  rm: Object.assign({ sq: null, bn: null, dl: null }, DATA.defaults.rm),
+  inc: (DATA.defaults.inc[DATA.defaults.unit || 'kg']),
+  st: {}
+};
+
+/* ---------- state <-> hash ---------- */
+function parseHash(reset) {
+  if (reset) {
+    state.view = 1;
+    state.unit = DATA.defaults.unit || 'kg';
+    state.rm = Object.assign({ sq: null, bn: null, dl: null }, DATA.defaults.rm);
+    state.inc = DATA.defaults.inc[state.unit];
+    state.st = {};
+  }
+  try {
+    const raw = location.hash.replace(/^#/, '');
+    if (!raw) return;
+    const p = new URLSearchParams(raw);
+    if (p.has('w')) {
+      const w = p.get('w');
+      state.view = (w === 'all') ? 'all' : Math.min(NW, Math.max(1, parseInt(w, 10) || 1));
+    }
+    if (p.get('u') === 'kg' || p.get('u') === 'lbs') state.unit = p.get('u');
+    LIFTS.forEach(function (k) {
+      if (p.has(k)) {
+        const v = parseFloat(p.get(k));
+        state.rm[k] = (isFinite(v) && v > 0) ? v : null;
+      }
+    });
+    if (p.has('inc')) {
+      const v = parseFloat(p.get('inc'));
+      if (isFinite(v) && v >= 0) state.inc = v;
+    }
+    if (p.has('st')) {
+      p.get('st').split(';').forEach(function (seg) {
+        const parts = seg.split(':');
+        if (parts.length !== 2) return;
+        const id = parts[0].trim();
+        const v = parseFloat(parts[1]);
+        if (START_BY_ID[id] && isFinite(v) && v > 0) state.st[id] = v;
+      });
+    }
+  } catch (e) {}
+}
+function writeHash() {
+  try {
+    const p = new URLSearchParams();
+    p.set('w', String(state.view));
+    p.set('u', state.unit);
+    LIFTS.forEach(function (k) { p.set(k, state.rm[k] != null ? String(state.rm[k]) : ''); });
+    p.set('inc', String(state.inc));
+    const sts = START_DEFS.filter(function (d) { return state.st[d.id] != null; })
+      .map(function (d) { return d.id + ':' + state.st[d.id]; });
+    if (sts.length) p.set('st', sts.join(';'));
+    history.replaceState(null, '', '#' + p.toString());
+  } catch (e) {}
+}
+
+/* ---------- helpers ---------- */
+function fmtNum(v) {
+  const n = Math.round(v * 10) / 10;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+function unitStep() { return state.unit === 'kg' ? 2.5 : 5; }
+function roundTo(x, step) { return Math.round(x / step + 1e-9) * step; }
+function autoStart(def) {
+  const rm = state.rm[def.rm];
+  if (rm == null || !(rm > 0)) return null;
+  return roundTo(rm * def.ratio, unitStep());
+}
+function startFor(id) {
+  const ov = state.st[id];
+  if (ov != null && ov > 0) return ov;
+  return autoStart(START_BY_ID[id]);
+}
+function weightFor(id, week) {
+  const s = startFor(id);
+  if (s == null) return null;
+  return s + state.inc * (week - 1);
+}
+function restText(s) {
+  if (s >= 300) return '5 分钟';
+  if (s >= 180) return '3 分钟';
+  if (s >= 120) return '2 分钟';
+  if (s >= 90) return '1–2 分钟';
+  return s + ' 秒';
+}
+function daySets(day) {
+  let n = 0;
+  day.items.forEach(function (it) { n += it.sets; });
+  return n;
+}
+function weekVolume() {
+  const v = { sq: 0, bn: 0, dl: 0, acc: 0 };
+  DATA.days.forEach(function (d) {
+    d.items.forEach(function (it) {
+      if (it.prog === 'linear') v[it.lift] += it.sets;
+      else v.acc += it.sets;
+    });
+  });
+  return v;
+}
+
+/* ---------- rendering: week ---------- */
+function vpill(lift, label, value) {
+  return '<span class="vpill vc-' + lift + '"><i></i>' + label + ' <b>' + value + '</b></span>';
+}
+
+function rmNoteHTML() {
+  const parts = LIFTS.map(function (k) {
+    const v = state.rm[k];
+    return LIFT_LABEL[k] + ' <b>' + (v != null ? fmtNum(v) : '—') + '</b>';
+  }).join(' · ');
+  return '<span title="1RM：重日按 77.5%、控制日按 70% 自动换算起始重量">1RM：' + parts + ' ' + state.unit + '</span>' +
+    '<span class="inc-flag" title="页面按默认增量逐周线性递增">每周 +' + fmtNum(state.inc) + ' ' + state.unit + '</span>' +
+    '<button type="button" class="linkbtn" data-open-start>调整起始重量</button>';
+}
+
+function schemeHTML(it, w) {
+  let chip = '';
+  if (it.prog === 'linear' || it.prog === 'accWeek') chip = '+' + fmtNum(state.inc) + state.unit + '/周';
+  else if (it.prog === 'acc3week') chip = '+' + fmtNum(state.inc) + state.unit + '/3周';
+  let wt;
+  if (it.prog === 'linear') {
+    const v = weightFor(it.id, w);
+    wt = v != null
+      ? '<b>' + fmtNum(v) + '</b><small>' + state.unit + '</small>'
+      : '<span class="wt-empty" title="请先在顶部填写 ' + LIFT_LABEL[it.lift] + ' 1RM">—</span><small>' + state.unit + '</small>';
+  } else {
+    wt = '自选';
+  }
+  return '<div class="sch">' +
+    '<div class="sch-main"><b>' + it.sets + '</b> 组 × <b>' + it.reps + '</b> 次</div>' +
+    '<div>' + (chip ? '<span class="inc-chip" title="' + (it.prog === 'acc3week' ? '每 3 周加重一次' : '每周加重') + '">' + chip + '</span>' : '') + '</div>' +
+    '<div class="sch-wt' + (it.prog === 'linear' ? '' : ' alt') + '">' + wt + '</div>' +
+  '</div>';
+}
+
+function exHTML(it, w) {
+  const tagCls = it.tag === '选做' ? 'tag tag-opt' : 'tag';
+  const meta = '<span>' + it.en + '</span><span>休息 ' + restText(it.rest) + '</span>';
+  const note = it.note ? '<div class="ex-note">' + it.note + '</div>' : '';
+  return '<li class="ex lift-' + it.lift + '">' +
+    '<div class="ex-namecell">' +
+      '<div class="ex-name">' + it.name + '</div>' +
+      '<div class="ex-tags"><span class="' + tagCls + '">' + it.tag + '</span></div>' +
+      '<div class="ex-en">' + meta + '</div>' +
+      note +
+    '</div>' +
+    '<div class="ex-schemes">' + schemeHTML(it, w) + '</div>' +
+  '</li>';
+}
+
+function dayHTML(day, i, w) {
+  const total = daySets(day);
+  const tagCls = day.tag === '控制日' ? 'day-tag ctrl' : 'day-tag';
+  return '<article class="day-card">' +
+    '<div class="day-head">' +
+      '<span class="day-num">DAY ' + (i + 1) + '</span>' +
+      '<span class="day-title">' + day.name + '</span>' +
+      '<span class="' + tagCls + '">' + day.tag + '</span>' +
+      '<span class="day-meta">' + day.items.length + ' 个动作 · ' + total + ' 组</span>' +
+    '</div>' +
+    '<ul class="ex-list">' + day.items.map(function (it) { return exHTML(it, w); }).join('') + '</ul>' +
+  '</article>';
+}
+
+function weekCallout(n) {
+  if (n === 1) {
+    return '<div class="callout">' +
+      '<div class="callout-title">开始之前：先定好起始重量</div>' +
+      '<ul>' +
+        '<li><b>重日（周一、周二）</b>：选一个能稳稳做完 3×6、没有失败风险的重量，约 1RM 的 <b>75–80%</b>（页面按 77.5% 预填）。</li>' +
+        '<li><b>控制日（周四、周五）</b>：从约 <b>70% 1RM</b> 开始（6×4 组数多，暂停变式更难）。</li>' +
+        '<li>之后每周 <b>+2.5 kg / +5 lb</b>（状态好可加 5 kg；酸痛可持平）。点右上 <b>「起始重量」</b> 可手动改 6 项起始重量或每周增量。</li>' +
+      '</ul>' +
+    '</div>';
+  }
+  if (n === NW) {
+    return '<div class="callout amber">' +
+      '<div class="callout-title">第 8 周之后</div>' +
+      '<ul>' +
+        '<li>可以测新 1RM，或按同样的 4 天模板继续每周加重。</li>' +
+        '<li>重日某个动作没完成 → <b>下周该动作降 7.5 kg（15 lb）</b>，其他动作照常加重。</li>' +
+        '<li>同一动作重置 3 次 → 改<b>每 2 周加一次</b>；再失败 3 次 → 暂停线性计划，换 Candito 6-Week。</li>' +
+      '</ul>' +
+    '</div>';
+  }
+  return '';
+}
+
+function renderWeek(n) {
+  const vol = weekVolume();
+  const printRM = LIFTS.map(function (k) { const v = state.rm[k]; return LIFT_LABEL[k] + ' ' + (v != null ? fmtNum(v) : '—') + state.unit; }).join(' / ');
+  const startParts = START_DEFS.map(function (d) { const v = startFor(d.id); return d.label + ' ' + (v != null ? fmtNum(v) + state.unit : '—'); }).join(' / ');
+  return '' +
+    '<div class="week-head">' +
+      '<div>' +
+        '<div class="kicker">WEEK ' + String(n).padStart(2, '0') + ' / 0' + NW + '</div>' +
+        '<h2 class="week-title">第 ' + n + ' 周 <span class="week-tag">Candito Linear · 力量 / 控制</span></h2>' +
+        '<div class="goal">第 ' + n + ' 周 / 共 ' + NW + ' 周 · 线性递增 +' + fmtNum(state.inc) + ' ' + state.unit + ' / 周</div>' +
+      '</div>' +
+      '<div class="head-actions">' +
+        '<button type="button" class="btn" id="prevBtn"' + (n === 1 ? ' disabled' : '') + '>← 上一周</button>' +
+        '<button type="button" class="btn" id="nextBtn"' + (n === NW ? ' disabled' : '') + '>下一周 →</button>' +
+        '<button type="button" class="btn" id="printBtn">打印本周</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="print-only">1RM：' + printRM + '　|　第 1 周起始：' + startParts + '　|　每周 +' + fmtNum(state.inc) + state.unit + '</div>' +
+    '<div class="week-meta">' +
+      vpill('sq', '深蹲', vol.sq + ' 组') +
+      vpill('bn', '卧推', vol.bn + ' 组') +
+      vpill('dl', '硬拉', vol.dl + ' 组') +
+      vpill('acc', '辅助/选做', vol.acc + ' 组') +
+      '<span class="rm-note">' + rmNoteHTML() + '</span>' +
+    '</div>' +
+    weekCallout(n) +
+    '<div class="days-grid">' + DATA.days.map(function (d, i) { return dayHTML(d, i, n); }).join('') + '</div>' +
+    '<div class="legend">' +
+      '<span><b>重量 = 起始重量 + (周数 − 1) × 每周增量</b></span>' +
+      '<span><b>自选</b>：辅助 / 选做动作，自选重量</span>' +
+      '<span><b>+2.5kg/周</b>：该动作按此节奏加重</span>' +
+    '</div>';
+}
+
+/* ---------- rendering: overview ---------- */
+function renderOverview() {
+  const cols = [
+    { id: 'hsq', lift: 'sq', label: '深蹲 3×6', grp: '重日' },
+    { id: 'hbn', lift: 'bn', label: '卧推 3×6', grp: '重日' },
+    { id: 'hdl', lift: 'dl', label: '硬拉 2×6', grp: '重日' },
+    { id: 'psq', lift: 'sq', label: '暂停深蹲 6×4', grp: '控制日' },
+    { id: 'spoto', lift: 'bn', label: 'Spoto 卧推 6×4', grp: '控制日' },
+    { id: 'pdl', lift: 'dl', label: '暂停硬拉 3×4', grp: '控制日' }
+  ];
+  let rows = '';
+  for (let w = 1; w <= NW; w++) {
+    let tds = '<td><div class="ov-week">第 ' + w + ' 周</div><div class="ov-goal">' + (w === 1 ? '起始重量' : '+ ' + fmtNum(state.inc * (w - 1)) + ' ' + state.unit) + '</div></td>';
+    cols.forEach(function (c) {
+      const v = weightFor(c.id, w);
+      tds += '<td class="ov-' + c.lift + '" data-label="' + c.grp + ' · ' + c.label + '">' +
+        (v != null ? '<span class="ov-wt">' + fmtNum(v) + '</span><span class="ov-u">' + state.unit + '</span>' : '<span class="ov-wt">—</span>') +
+        '</td>';
+    });
+    rows += '<tr data-go-week="' + w + '">' + tds + '</tr>';
+  }
+  return '' +
+    '<div class="week-head">' +
+      '<div>' +
+        '<div class="kicker">OVERVIEW · 8 WEEKS · CANDITO LINEAR (CONTROL)</div>' +
+        '<h2 class="week-title">八周总览</h2>' +
+        '<div class="goal">只列会按线性递增的计算重量（重日 3 项 + 控制日 3 项）· 点击任意一行进入该周</div>' +
+      '</div>' +
+      '<div class="head-actions"><button type="button" class="btn" id="printBtn">打印总览</button></div>' +
+    '</div>' +
+    '<div class="print-only">1RM：' + LIFTS.map(function (k) { const v = state.rm[k]; return LIFT_LABEL[k] + ' ' + (v != null ? fmtNum(v) : '—') + state.unit; }).join(' / ') + '　|　每周 +' + fmtNum(state.inc) + state.unit + '</div>' +
+    '<div class="ov-card"><table class="ov-table">' +
+      '<thead>' +
+        '<tr>' +
+          '<th rowspan="2">周次</th>' +
+          '<th class="grp" colspan="3">重日（周一 / 周二）</th>' +
+          '<th class="grp ctrl" colspan="3">控制日（周四 / 周五）</th>' +
+        '</tr>' +
+        '<tr>' +
+          cols.map(function (c) { return '<th><span class="dot dot-' + c.lift + '"></span>' + c.label + '</th>'; }).join('') +
+        '</tr>' +
+      '</thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table></div>' +
+    '<div class="legend">' +
+      '<span>重量 = 起始重量 + (周数 − 1) × 每周增量（+' + fmtNum(state.inc) + ' ' + state.unit + '）</span>' +
+      '<span>辅助动作与选做动作自选重量，不在上表</span>' +
+    '</div>';
+}
+
+/* ---------- nav / main render ---------- */
+function buildNav() {
+  const nav = document.getElementById('weekNav');
+  let html = '<button type="button" class="wk-btn" data-view="all">总览</button><span class="wk-sep"></span>';
+  for (let i = 1; i <= NW; i++) {
+    html += '<button type="button" class="wk-btn" data-view="' + i + '">第 ' + i + ' 周</button>';
+  }
+  nav.innerHTML = html;
+}
+
+function render() {
+  document.querySelectorAll('.wk-btn').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.view === String(state.view));
+  });
+  const activeBtn = document.querySelector('.wk-btn.active');
+  const navEl = document.getElementById('weekNav');
+  if (activeBtn && navEl && navEl.scrollWidth > navEl.clientWidth + 4) {
+    const br = activeBtn.getBoundingClientRect();
+    const nr = navEl.getBoundingClientRect();
+    if (br.left < nr.left || br.right > nr.right) {
+      navEl.scrollLeft += (br.left - nr.left) - (navEl.clientWidth - br.width) / 2;
+    }
+  }
+  const main = document.getElementById('main');
+  if (state.view === 'all') main.innerHTML = renderOverview();
+  else main.innerHTML = renderWeek(state.view);
+  writeHash();
+}
+
+function go(view, scroll) {
+  state.view = view;
+  render();
+  if (scroll) {
+    const top = document.querySelector('.weeknav').offsetTop;
+    if (window.scrollY > top) window.scrollTo({ top: top, behavior: 'smooth' });
+  }
+}
+
+/* ---------- top bar inputs & unit ---------- */
+function syncTopInputs() {
+  document.querySelectorAll('.rm-input').forEach(function (inp) {
+    inp.value = state.rm[inp.dataset.lift] != null ? fmtNum(state.rm[inp.dataset.lift]) : '';
+  });
+  document.querySelectorAll('.unit-toggle button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.unit === state.unit);
+  });
+  document.querySelectorAll('.rm-field .u').forEach(function (el) { el.textContent = state.unit; });
+  const incUnit = document.getElementById('incUnit');
+  if (incUnit) incUnit.textContent = state.unit;
+  const incInput = document.getElementById('incInput');
+  if (incInput) incInput.value = fmtNum(state.inc);
+}
+
+function onUnitChange(u) {
+  if (u === state.unit) return;
+  const f = function (x) {
+    if (x == null) return null;
+    return Math.round((u === 'lbs' ? x * 2.20462262 : x / 2.20462262) * 10) / 10;
+  };
+  LIFTS.forEach(function (k) { state.rm[k] = f(state.rm[k]); });
+  Object.keys(state.st).forEach(function (id) { state.st[id] = f(state.st[id]); });
+  state.unit = u;
+  state.inc = DATA.defaults.inc[u];
+  syncTopInputs();
+  syncDialog();
+  render();
+}
+
+function bindTop() {
+  document.querySelectorAll('.rm-input').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      const v = parseFloat(inp.value);
+      state.rm[inp.dataset.lift] = (isFinite(v) && v > 0) ? v : null;
+      syncDialog();
+      render();
+    });
+  });
+  document.querySelectorAll('.unit-toggle button').forEach(function (b) {
+    b.addEventListener('click', function () { onUnitChange(b.dataset.unit); });
+  });
+  document.getElementById('openStart').addEventListener('click', function () { openDialog(); });
+}
+
+/* ---------- start weight dialog ---------- */
+const dlg = document.getElementById('stDialog');
+
+function buildDialogRows() {
+  const tbody = document.getElementById('stRows');
+  let html = '';
+  START_DEFS.forEach(function (d) {
+    const cls = d.group === '控制日' ? 'grp-tag ctrl' : 'grp-tag';
+    html += '<tr>' +
+      '<td><span class="' + cls + '">' + d.group + '</span>' + d.label + '</td>' +
+      '<td><input class="ov-in st-in" data-id="' + d.id + '" type="number" inputmode="decimal" step="0.5" min="0" aria-label="' + d.label + ' 起始重量"></td>' +
+    '</tr>';
+  });
+  tbody.innerHTML = html;
+  tbody.querySelectorAll('.st-in').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      const id = inp.dataset.id;
+      const v = parseFloat(inp.value);
+      if (isFinite(v) && v > 0) state.st[id] = v;
+      else delete state.st[id];
+      inp.classList.toggle('set', isFinite(v) && v > 0);
+      render();
+    });
+  });
+  const incInput = document.getElementById('incInput');
+  incInput.addEventListener('input', function () {
+    const v = parseFloat(incInput.value);
+    if (isFinite(v) && v >= 0) { state.inc = v; render(); }
+  });
+}
+
+function syncDialog() {
+  if (!dlg) return;
+  document.querySelectorAll('.st-in').forEach(function (inp) {
+    const id = inp.dataset.id;
+    const def = START_BY_ID[id];
+    const ov = state.st[id] != null ? state.st[id] : null;
+    inp.value = ov != null ? fmtNum(ov) : '';
+    const a = autoStart(def);
+    inp.placeholder = a != null ? '自动 ' + fmtNum(a) : '自动 —';
+    inp.classList.toggle('set', ov != null);
+  });
+  const incUnit = document.getElementById('incUnit');
+  if (incUnit) incUnit.textContent = state.unit;
+  const incInput = document.getElementById('incInput');
+  if (incInput && document.activeElement !== incInput) incInput.value = fmtNum(state.inc);
+}
+
+function openDialog() {
+  syncDialog();
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function closeDialog() {
+  if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+}
+
+function bindDialog() {
+  document.getElementById('stClose').addEventListener('click', closeDialog);
+  document.getElementById('stDone').addEventListener('click', closeDialog);
+  document.getElementById('stClear').addEventListener('click', function () {
+    state.st = {};
+    syncDialog();
+    render();
+  });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDialog(); });
+}
+
+/* ---------- main event delegation ---------- */
+function bindMain() {
+  const nav = document.getElementById('weekNav');
+  nav.addEventListener('click', function (e) {
+    const b = e.target.closest('.wk-btn');
+    if (!b) return;
+    const v = b.dataset.view;
+    go(v === 'all' ? 'all' : parseInt(v, 10), false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.getElementById('main').addEventListener('click', function (e) {
+    const t = e.target;
+    if (t.closest('#prevBtn')) { if (state.view > 1) go(state.view - 1, true); return; }
+    if (t.closest('#nextBtn')) { if (state.view < NW) go(state.view + 1, true); return; }
+    if (t.closest('#printBtn')) { window.print(); return; }
+    if (t.closest('[data-open-start]')) { openDialog(); return; }
+    const row = t.closest('[data-go-week]');
+    if (row) { go(parseInt(row.dataset.goWeek, 10), true); return; }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (dlg && dlg.open) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft' && typeof state.view === 'number' && state.view > 1) go(state.view - 1, false);
+    if (e.key === 'ArrowRight' && typeof state.view === 'number' && state.view < NW) go(state.view + 1, false);
+  });
+}
+
+function bindEventMisc() {
+  window.addEventListener('hashchange', function () {
+    parseHash(true);
+    syncTopInputs();
+    syncDialog();
+    render();
+  });
+}
+
+/* ---------- init ---------- */
+parseHash(true);
+buildNav();
+buildDialogRows();
+bindTop();
+bindDialog();
+bindMain();
+bindEventMisc();
+syncTopInputs();
+render();
+</script>
+<style id="site-home-style">.site-home{position:fixed;left:14px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:5px;background:#15171a;color:#fff;text-decoration:none;font:600 12px/1 "Inter","PingFang SC","Microsoft YaHei",sans-serif;padding:10px 12px;border-radius:999px;box-shadow:0 10px 24px -6px rgba(0,0,0,.4);opacity:.92;transition:all .12s}.site-home:hover{opacity:1;background:#2a2d32}@media print{.site-home{display:none!important}}</style>
+<a class="site-home" href="index.html" aria-label="返回计划库">← 计划库</a>
+</body>
+</html>
