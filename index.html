@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>训练计划库 · 力量训练计划</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
 <style>
   :root{
     --bg:#f3f1ea;
@@ -126,6 +127,7 @@
     <ol>
       <li><b>填 1RM</b>：点开一个计划，在顶部填你最近的深蹲 / 卧推 / 硬拉 1RM（已经预填好一版，可直接改）。</li>
       <li><b>看周次</b>：选第几周，每个训练日一张卡片；<b>%1RM / RPE / 自选</b> 会实时显示成 kg 或 lbs 的对应重量。</li>
+      <li><b>登录并记录</b>：右下角登录 / 注册后，计划页每个训练日卡片上会出现「记录」按钮 —— 每组的重量 / 次数已按计划预填好，改成实际做的、打勾、保存；右下角「我的记录」看历史。</li>
       <li><b>打印 / 手机看</b>：支持“打印本周”；手机上直接打开也能看，页面左下角 <b>← 计划库</b> 可以回到这里。</li>
     </ol>
   </section>
@@ -200,5 +202,8 @@ const PLANS = [
   }
 })();
 </script>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的记录 · 训练计划库</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
+<style>
+  :root{
+    --bg:#f3f1ea;--ink:#15171a;--muted:#7b776c;--line:#e5e1d6;
+    --num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);
+    font-family:"Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(1000px 520px at 88% -8%, #fff6df 0, rgba(255,246,223,0) 62%),
+      radial-gradient(820px 460px at -8% 0%, #eaf0ff 0, rgba(234,240,255,0) 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  a{color:inherit}
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 0 4px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+  .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(140deg,#f7c766,#e07b1a);color:#141414;display:grid;place-items:center;font:800 16px var(--num);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+  .brand .bt{font-weight:700;font-size:15px;letter-spacing:.4px}
+  .brand .bs{font-size:10.5px;color:var(--muted);letter-spacing:1.6px;font-family:Consolas,monospace;display:block;margin-top:2px}
+  .back{font-size:12.5px;font-weight:600;color:#4b483f;text-decoration:none;border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:999px;transition:all .12s}
+  .back:hover{border-color:#c9c4b5;color:#15171a}
+
+  .hero{padding:44px 0 10px}
+  .kicker{font:600 11px Consolas,"SFMono-Regular",monospace;letter-spacing:2.8px;color:var(--muted)}
+  .hero h1{margin:12px 0 12px;font-size:46px;letter-spacing:-1.5px;line-height:1.05;font-weight:800}
+  .hero p{margin:0;max-width:660px;color:#5f5b50;font-size:14px;line-height:1.9}
+
+  .gate{background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 24px;text-align:center;margin-top:26px}
+  .gate-title{font-size:18px;font-weight:700}
+  .gate-sub{font-size:13px;color:var(--muted);margin-top:6px}
+  .btn-login{margin-top:16px;border:1px solid #15171a;background:#15171a;color:#fff;font:600 13px inherit;padding:11px 18px;border-radius:999px;cursor:pointer}
+  .btn-login:hover{background:#2a2d32}
+
+  .empty{background:#fff;border:1px dashed #d8d3c5;border-radius:20px;padding:34px 24px;text-align:center;margin-top:26px}
+  .empty-title{font-size:17px;font-weight:700}
+  .empty-sub{font-size:13px;color:var(--muted);margin:8px auto 0;max-width:460px;line-height:1.8}
+  .empty-link{display:inline-block;margin-top:14px;font-size:13px;font-weight:600;color:#2453d4;text-decoration:none}
+  .muted{color:var(--muted);font-size:13px;padding:18px 2px}
+
+  .list{display:flex;flex-direction:column;gap:12px;margin-top:20px;padding-bottom:20px}
+  .h-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .h-card summary{list-style:none;display:flex;gap:14px;align-items:center;padding:16px 20px;cursor:pointer}
+  .h-card summary::-webkit-details-marker{display:none}
+  .h-date{min-width:96px;font-family:var(--num);font-weight:700;font-size:17px;color:#15171a;line-height:1.2}
+  .h-date small{display:block;font-weight:600;font-size:11px;color:var(--muted);font-family:"Inter","Microsoft YaHei",sans-serif;margin-top:3px}
+  .h-main{flex:1;min-width:0}
+  .h-title{font-weight:700;font-size:14.5px;line-height:1.45}
+  .h-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .h-caret{color:#b9b3a3;font-size:13px;transition:transform .15s}
+  .h-card[open] .h-caret{transform:rotate(180deg)}
+  .h-body{border-top:1px dashed var(--line);padding:12px 20px 16px;background:#fbfaf6}
+  .h-ex{padding:8px 0;border-bottom:1px dashed #ece8dd}
+  .h-ex:last-of-type{border-bottom:0}
+  .h-ex-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .h-ex-name{font-weight:700;font-size:13.5px}
+  .h-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#eef1f5;color:#5d6b7e}
+  .h-sets{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font:600 11.5px var(--num);background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 7px;color:#5d5a50;white-space:nowrap}
+  .chip.done{background:#e9f6ee;border-color:#cfe8d6;color:#1b7a44}
+  .h-note{font-size:12px;color:#5f5b50;background:#fff;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;line-height:1.6}
+  .h-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  .h-src{font-size:11px;color:#9a9588}
+  .h-del{border:1px solid #f0d3c2;background:#fff8f3;color:#b23c0d;font:600 11.5px inherit;padding:5px 10px;border-radius:999px;cursor:pointer}
+  .h-del:hover{background:#b23c0d;color:#fff;border-color:#b23c0d}
+
+  @media (max-width:640px){
+    .hero{padding:32px 0 6px}
+    .hero h1{font-size:34px;letter-spacing:-1px}
+    .h-card summary{padding:14px 14px;gap:10px}
+    .h-date{min-width:74px;font-size:15px}
+    .h-body{padding:10px 14px 14px}
+    .h-title{font-size:13.5px}
+  }
+  @media print{
+    body{background:#fff}
+    .back,.tp-widget{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">
+      <span class="mark">TP</span>
+      <span><span class="bt">训练计划库</span><span class="bs">TRAINING PLANS</span></span>
+    </a>
+    <a class="back" href="index.html">← 返回计划库</a>
+  </div>
+
+  <header class="hero">
+    <div class="kicker">MY TRAINING LOG · 我的记录</div>
+    <h1>我的训练记录</h1>
+    <p>在计划页点某个训练日的「记录」并保存，就会出现在这里：日期、计划、每个动作每组的重量和次数。数据存在 Supabase，只有你自己的账号能读写。</p>
+  </header>
+
+  <div id="gate" class="gate" hidden>
+    <div class="gate-title">请先登录</div>
+    <div class="gate-sub">登录后查看你的训练记录</div>
+    <button class="btn-login" id="gateLogin" type="button">登录 / 注册</button>
+  </div>
+
+  <div id="loading" class="muted" hidden>正在加载…</div>
+  <div id="empty" class="empty" hidden>
+    <div class="empty-title">还没有训练记录</div>
+    <div class="empty-sub">去任意一个计划页，点某个训练日卡片上的「记录」，填好重量 / 次数并保存，就会出现在这里。</div>
+    <a class="empty-link" href="index.html">去看计划 →</a>
+  </div>
+
+  <div id="list" class="list"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var sb = window.TP.client;
+  var listEl = document.getElementById('list');
+  var gate = document.getElementById('gate');
+  var loading = document.getElementById('loading');
+  var empty = document.getElementById('empty');
+
+  document.getElementById('gateLogin').addEventListener('click', function () {
+    window.TP.openAuth('登录后查看你的训练记录。');
+  });
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtDate(dstr) {
+    if (!dstr) return '—';
+    var p = String(dstr).split('-');
+    if (p.length !== 3) return esc(dstr);
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    var wd = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 <small>周' + wd + '</small>';
+  }
+  function fmtNum(n) {
+    var v = Math.round(n * 10) / 10;
+    return Math.floor(v) === v ? String(v) : v.toFixed(1);
+  }
+  function countsOf(entries) {
+    var total = 0, done = 0;
+    (entries || []).forEach(function (ex) {
+      (ex.sets || []).forEach(function (s) { total++; if (s && s.done) done++; });
+    });
+    return { total: total, done: done };
+  }
+  function volumeOf(entries) {
+    var v = 0;
+    (entries || []).forEach(function (ex) {
+      (ex.sets || []).forEach(function (s) {
+        if (s && s.done && typeof s.weight === 'number' && typeof s.reps === 'number') v += s.weight * s.reps;
+      });
+    });
+    return v;
+  }
+
+  function render(rows) {
+    if (!rows.length) { empty.hidden = false; return; }
+    listEl.innerHTML = rows.map(function (r) {
+      var entries = Array.isArray(r.entries) ? r.entries : [];
+      var c = countsOf(entries), vol = volumeOf(entries);
+      var unit = r.unit || 'kg';
+      var sub = entries.length + ' 个动作 · 完成 ' + c.done + ' / ' + c.total + ' 组' +
+        (vol > 0 ? ' · 总容量 ' + Math.round(vol).toLocaleString('zh-CN') + ' ' + esc(unit) : '');
+      var body = '';
+      entries.forEach(function (ex) {
+        var setsHtml = (ex.sets || []).map(function (s) {
+          var txt;
+          if (typeof s.weight === 'number') {
+            txt = fmtNum(s.weight) + (unit === 'lbs' ? ' lb' : '') + ' × ' + (typeof s.reps === 'number' ? s.reps : '—');
+          } else {
+            txt = (typeof s.reps === 'number' ? s.reps + ' 次' : '—');
+          }
+          return '<span class="chip' + (s.done ? ' done' : '') + '">' + esc(txt) + (s.done ? ' ✓' : '') + '</span>';
+        }).join('');
+        body += '<div class="h-ex"><div class="h-ex-head"><span class="h-ex-name">' + esc(ex.name || '动作') + '</span>' +
+          (ex.tag ? '<span class="h-tag">' + esc(ex.tag) + '</span>' : '') + '</div>' +
+          '<div class="h-sets">' + setsHtml + '</div></div>';
+      });
+      if (r.note) body += '<div class="h-note">备注：' + esc(r.note) + '</div>';
+      body += '<div class="h-foot"><span class="h-src">保存于 ' + esc(String(r.updated_at || '').slice(0, 16).replace('T', ' ')) + '</span>' +
+        '<button class="h-del" type="button" data-id="' + esc(r.id) + '">删除</button></div>';
+      var title = (r.plan_title || r.plan_id || '') + ' · 第 ' + r.week + ' 周 · DAY ' + r.day + ' · ' + (r.day_title || '');
+      return '<details class="h-card">' +
+        '<summary>' +
+          '<div class="h-date">' + fmtDate(r.trained_on) + '</div>' +
+          '<div class="h-main"><div class="h-title">' + esc(title) + '</div><div class="h-sub">' + sub + '</div></div>' +
+          '<span class="h-caret">▾</span>' +
+        '</summary>' +
+        '<div class="h-body">' + body + '</div>' +
+      '</details>';
+    }).join('');
+  }
+
+  function load() {
+    var user = window.TP.getUser();
+    if (!user) {
+      gate.hidden = false; listEl.innerHTML = ''; empty.hidden = true; loading.hidden = true;
+      return;
+    }
+    gate.hidden = true; loading.hidden = false; empty.hidden = true; listEl.innerHTML = '';
+    sb.from('sessions').select('*').order('trained_on', { ascending: false }).order('updated_at', { ascending: false }).then(function (res) {
+      loading.hidden = true;
+      if (res.error) { listEl.innerHTML = '<div class="muted">加载失败：' + esc(res.error.message) + '</div>'; return; }
+      render(res.data || []);
+    }).catch(function (err) {
+      loading.hidden = true;
+      listEl.innerHTML = '<div class="muted">加载失败：' + esc((err && err.message) || '网络错误') + '</div>';
+    });
+  }
+
+  listEl.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.h-del');
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!window.confirm('确定删除这条训练记录吗？')) return;
+    var id = btn.getAttribute('data-id');
+    sb.from('sessions').delete().eq('id', id).then(function (res) {
+      if (res.error) { window.TP.toast('删除失败：' + res.error.message); return; }
+      window.TP.toast('已删除');
+      load();
+    });
+  });
+
+  window.TP.onAuth(function () { load(); });
+})();
+</script>
+</body>
+</html>
