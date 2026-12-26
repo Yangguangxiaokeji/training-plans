@@ -17,7 +17,7 @@
   var logState = null;
   var logTimer = null;
   var logStartedAt = 0;
-  var swapMap = {};
+  var library = [];
   var obsTimer = null;
   var toastTimer = null;
 
@@ -163,21 +163,16 @@
     });
   }
 
-  /* ---------------- swap options (maintained by admin in swap-admin.html) ---------------- */
-  function loadSwapMap() {
-    return sb.from('swap_options').select('exercise,option,sort').order('sort', { ascending: true }).then(function (res) {
+  /* ---------------- exercise library (maintained by admin in library-admin.html) ---------------- */
+  function loadLibrary() {
+    return sb.from('exercises').select('name,category,sort').order('sort', { ascending: true }).order('name', { ascending: true }).then(function (res) {
       if (res && !res.error && Array.isArray(res.data)) {
-        var map = {};
-        res.data.forEach(function (r) {
-          var k = String(r.exercise || '');
-          if (!k) return;
-          if (!map[k]) map[k] = [];
-          if (map[k].indexOf(r.option) < 0) map[k].push(String(r.option));
-        });
-        swapMap = map;
+        library = res.data.map(function (r) { return { name: String(r.name || ''), category: String(r.category || '') }; }).filter(function (r) { return r.name; });
+        var dl = document.getElementById('tpExLibraryDL');
+        if (dl) dl.innerHTML = library.map(function (it) { return '<option value="' + esc(it.name) + '"></option>'; }).join('');
       }
-      return swapMap;
-    }).catch(function () { return swapMap; });
+      return library;
+    }).catch(function () { return library; });
   }
 
   /* ---------------- UI: widget + dialogs ---------------- */
@@ -240,6 +235,7 @@
         '</div>' +
       '</dialog>' +
 
+      '<datalist id="tpExLibraryDL"></datalist>' +
       '<div class="tp-toast" id="tpToast"></div>';
 
     document.body.insertAdjacentHTML('beforeend', html);
@@ -252,7 +248,7 @@
       var email = currentUser.email || '已登录';
       el.innerHTML =
         '<span class="tp-user" title="' + esc(email) + '">' + esc(email) + '</span>' +
-        (isAdmin() ? '<a class="tp-btn" href="swap-admin.html">替换动作</a>' : '') +
+        (isAdmin() ? '<a class="tp-btn" href="library-admin.html">动作库</a>' : '') +
         '<a class="tp-btn" href="history.html">我的记录</a>' +
         '<button type="button" class="tp-btn" id="tpLogoutBtn">退出</button>';
     } else {
@@ -476,8 +472,8 @@
     showModal(dlg);
 
     var pSession = sb.from('sessions').select('*').eq('plan_id', plan.id).eq('week', week).eq('day', day).maybeSingle();
-    var pSwap = loadSwapMap();
-    Promise.all([pSession, pSwap]).then(function (arr) {
+    var pLib = loadLibrary();
+    Promise.all([pSession, pLib]).then(function (arr) {
       var res = arr[0];
       var data = res && !res.error ? res.data : null;
       if (data) {
@@ -538,9 +534,8 @@
     }
     st.entries.forEach(function (ex, i) {
       var replaced = ex.orig && ex.name !== ex.orig;
-      var opts = (swapMap[ex.orig] || []).slice();
-      var chips = opts.map(function (o) {
-        return '<button type="button" class="tp-chip-btn" data-act="pick" data-name="' + esc(o) + '">' + esc(o) + '</button>';
+      var chips = library.map(function (it) {
+        return '<button type="button" class="tp-chip-btn" data-act="pick" data-name="' + esc(it.name) + '">' + esc(it.name) + '</button>';
       }).join('');
       html += '<div class="tp-ex' + (ex.openSwap ? ' swapping' : '') + '" data-ex="' + i + '">' +
         '<div class="tp-ex-head">' +
@@ -553,10 +548,11 @@
         '</div>';
       if (ex.openSwap) {
         html += '<div class="tp-swap-panel">' +
-          '<div class="tp-swap-title">替换「' + esc(ex.name) + '」为：</div>' +
-          (opts.length ? '<div class="tp-swap-chips">' + chips + '</div>' : '<div class="tp-swap-empty">暂无建议选项，可直接输入自定义动作名。</div>') +
+          '<div class="tp-swap-title">从动作库选择，替换「' + esc(ex.name) + '」：</div>' +
+          '<input type="text" class="tp-swap-search" placeholder="搜索动作库（如：深蹲 / 卧推 / 划船）…" autocomplete="off">' +
+          (library.length ? '<div class="tp-swap-chips tp-lib-chips">' + chips + '</div>' : '<div class="tp-swap-empty">动作库为空，请管理员先在「动作库」页添加，或直接输入自定义动作名。</div>') +
           '<div class="tp-swap-custom">' +
-            '<input type="text" class="tp-swap-input" placeholder="或输入自定义动作名…" maxlength="40">' +
+            '<input type="text" class="tp-swap-input" list="tpExLibraryDL" placeholder="或输入自定义动作名…" maxlength="40">' +
             '<button type="button" class="tp-btn primary small" data-act="custom">使用这个动作</button>' +
             '<button type="button" class="tp-btn small" data-act="closeswap">取消</button>' +
           '</div>' +
@@ -762,6 +758,15 @@
         if (!t) return;
         if (t.id === 'tpLogNote') { if (logState) logState.note = t.value; return; }
         if (t.id === 'tpLogDate') { if (logState) logState.dateStr = t.value; return; }
+        if (t.classList.contains('tp-swap-search')) {
+          var panel = t.closest('.tp-swap-panel');
+          var kw = (t.value || '').trim().toLowerCase();
+          if (panel) $$('.tp-lib-chips .tp-chip-btn', panel).forEach(function (ch) {
+            var nm = (ch.getAttribute('data-name') || '').toLowerCase();
+            ch.style.display = (!kw || nm.indexOf(kw) >= 0) ? '' : 'none';
+          });
+          return;
+        }
         if (!t.dataset || t.dataset.ex == null || !logState) return;
         var ex = logState.entries[+t.dataset.ex], s = ex.sets[+t.dataset.set];
         if (t.classList.contains('tp-w')) s.weight = toNumOrNull(t.value);
@@ -788,7 +793,7 @@
           logState.entries.forEach(function (x, j) { x.openSwap = (j === i) ? !x.openSwap : false; });
           renderLogExs();
           if (logState.entries[i].openSwap) {
-            var inp = $('#tpLogExs .tp-ex[data-ex="' + i + '"] .tp-swap-input');
+            var inp = $('#tpLogExs .tp-ex[data-ex="' + i + '"] .tp-swap-search');
             if (inp) setTimeout(function () { inp.focus(); }, 30);
           }
         } else if (act === 'pick') {
@@ -820,7 +825,7 @@
     bindUi();
     renderWidget();
     if (currentPlan()) setupPlanPage();
-    loadSwapMap();
+    loadLibrary();
     sb.auth.getSession().then(function (res) {
       handleSession(res && res.data ? res.data.session : null);
     }).catch(function () { handleSession(null); });
