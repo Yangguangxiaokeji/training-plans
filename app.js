@@ -1,4 +1,4 @@
-/* Training Plans · shared app: Supabase auth + workout logging (MVP) */
+/* Training Plans · shared app: Supabase auth + workout logging (timer / RPE / swap exercises) */
 (function () {
   'use strict';
   var cfg = window.APP_CONFIG || {};
@@ -7,6 +7,7 @@
   var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
 
   var currentUser = null;
+  var adminFlag = false;
   var authCbs = [];
   var pendingAfterLogin = null;
   var pendingDay = null;
@@ -14,6 +15,9 @@
   var statusKey = null;
   var statusMap = {};
   var logState = null;
+  var logTimer = null;
+  var logStartedAt = 0;
+  var swapMap = {};
   var obsTimer = null;
   var toastTimer = null;
 
@@ -33,7 +37,26 @@
   }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-  function fmtNum(v) { var n = Math.round(v * 10) / 10; return Math.floor(n) === n ? String(n) : n.toFixed(1); }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h > 0 ? (h + ':' + pad2(m) + ':' + pad2(s)) : (pad2(m) + ':' + pad2(s));
+  }
+  function toNumOrNull(v) {
+    if (v == null || v === '') return null;
+    var n = typeof v === 'number' ? v : parseFloat(v);
+    return isFinite(n) ? Math.round(n * 100) / 100 : null;
+  }
+  function isAdmin() { return !!adminFlag; }
+
+  function refreshAdmin() {
+    if (!currentUser) { adminFlag = false; renderWidget(); return Promise.resolve(false); }
+    return sb.rpc('is_admin').then(function (r) {
+      adminFlag = !!(r && r.data === true);
+      renderWidget();
+      return adminFlag;
+    }).catch(function () { adminFlag = false; return false; });
+  }
 
   function toast(msg) {
     var el = document.getElementById('tpToast');
@@ -41,13 +64,13 @@
     el.textContent = msg;
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
   }
 
   function currentPlan() {
     var file = (location.pathname.split('/').pop() || 'index.html');
     if (PLANS_BY_FILE[file]) return PLANS_BY_FILE[file];
-    if (file === '' || file === 'index.html' || file === 'history.html') return null;
+    if (file === '' || file === 'index.html' || file === 'history.html' || file === 'swap-admin.html') return null;
     return { id: file.replace(/\.html$/i, ''), title: (document.title || file).split('·').slice(0, 2).join('·').trim() };
   }
 
@@ -86,6 +109,7 @@
     $$('.ex', card).forEach(function (ex) {
       var nameEl = ex.querySelector('.ex-name');
       var tagEl = ex.querySelector('.ex-tags .tag');
+      var name = nameEl ? nameEl.textContent.trim() : '动作';
       var sets = [];
       $$('.ex-schemes .sch', ex).forEach(function (sch) {
         var main = sch.querySelector('.sch-main');
@@ -109,14 +133,10 @@
           var m = repsTxt.match(/\d+/);
           if (m) repsPrefill = parseInt(m[0], 10);
         }
-        for (var i = 0; i < setsN; i++) sets.push({ weight: wt, reps: repsPrefill, done: false });
+        for (var i = 0; i < setsN; i++) sets.push({ weight: wt, reps: repsPrefill, rpe: null, done: false });
       });
       if (sets.length) {
-        exs.push({
-          name: nameEl ? nameEl.textContent.trim() : '动作',
-          tag: tagEl ? tagEl.textContent.trim() : '',
-          sets: sets
-        });
+        exs.push({ name: name, orig: name, tag: tagEl ? tagEl.textContent.trim() : '', sets: sets });
       }
     });
     return exs;
@@ -125,15 +145,39 @@
   function normEntries(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.map(function (ex) {
+      var name = String(ex.name || '动作');
       var sets = Array.isArray(ex.sets) ? ex.sets.map(function (s) {
         return {
-          weight: (typeof s.weight === 'number' && isFinite(s.weight)) ? s.weight : null,
-          reps: (typeof s.reps === 'number' && isFinite(s.reps)) ? s.reps : null,
+          weight: (typeof s.weight === 'number' && isFinite(s.weight)) ? s.weight : toNumOrNull(s.weight),
+          reps: (typeof s.reps === 'number' && isFinite(s.reps)) ? s.reps : toNumOrNull(s.reps),
+          rpe: toNumOrNull(s.rpe),
           done: !!s.done
         };
       }) : [];
-      return { name: String(ex.name || '动作'), tag: ex.tag ? String(ex.tag) : '', sets: sets };
+      return {
+        name: name,
+        orig: ex.orig ? String(ex.orig) : name,
+        tag: ex.tag ? String(ex.tag) : '',
+        sets: sets
+      };
     });
+  }
+
+  /* ---------------- swap options (maintained by admin in swap-admin.html) ---------------- */
+  function loadSwapMap() {
+    return sb.from('swap_options').select('exercise,option,sort').order('sort', { ascending: true }).then(function (res) {
+      if (res && !res.error && Array.isArray(res.data)) {
+        var map = {};
+        res.data.forEach(function (r) {
+          var k = String(r.exercise || '');
+          if (!k) return;
+          if (!map[k]) map[k] = [];
+          if (map[k].indexOf(r.option) < 0) map[k].push(String(r.option));
+        });
+        swapMap = map;
+      }
+      return swapMap;
+    }).catch(function () { return swapMap; });
   }
 
   /* ---------------- UI: widget + dialogs ---------------- */
@@ -174,19 +218,24 @@
       '<dialog id="tpLogDialog" class="tp-dlg tp-log-dlg">' +
         '<div class="tp-dlg-inner">' +
           '<div class="tp-dlg-head">' +
-            '<div>' +
-              '<div class="tp-kicker">WORKOUT LOG</div>' +
+            '<div class="tp-dlg-head-main">' +
+              '<div class="tp-kicker">WORKOUT LOG · <span id="tpLogState" class="tp-log-run">进行中</span></div>' +
               '<h3 id="tpLogTitle">记录训练</h3>' +
               '<p id="tpLogSub"></p>' +
+            '</div>' +
+            '<div class="tp-timer" id="tpTimerBox">' +
+              '<div class="tp-timer-num live" id="tpLogTimer">00:00</div>' +
+              '<div class="tp-timer-label"><span class="tp-timer-dot"></span><span id="tpTimerLabel">计时中</span></div>' +
             '</div>' +
             '<button type="button" class="tp-x" id="tpLogClose" aria-label="关闭">×</button>' +
           '</div>' +
           '<div class="tp-dlg-body" id="tpLogBody"></div>' +
           '<div class="tp-dlg-foot">' +
-            '<button type="button" class="tp-btn danger" id="tpLogDelete" style="display:none">删除本次记录</button>' +
+            '<span class="tp-foot-hint" id="tpFootHint"></span>' +
             '<span class="tp-spacer"></span>' +
+            '<button type="button" class="tp-btn danger" id="tpLogDelete" style="display:none">删除本次记录</button>' +
             '<button type="button" class="tp-btn" id="tpLogCancel">取消</button>' +
-            '<button type="button" class="tp-btn primary" id="tpLogSave">保存训练</button>' +
+            '<button type="button" class="tp-btn primary" id="tpLogSave">▶ 完成并保存</button>' +
           '</div>' +
         '</div>' +
       '</dialog>' +
@@ -203,6 +252,7 @@
       var email = currentUser.email || '已登录';
       el.innerHTML =
         '<span class="tp-user" title="' + esc(email) + '">' + esc(email) + '</span>' +
+        (isAdmin() ? '<a class="tp-btn" href="swap-admin.html">替换动作</a>' : '') +
         '<a class="tp-btn" href="history.html">我的记录</a>' +
         '<button type="button" class="tp-btn" id="tpLogoutBtn">退出</button>';
     } else {
@@ -324,7 +374,7 @@
       btn.type = 'button';
       btn.className = 'tp-log-btn';
       btn.textContent = '记录';
-      btn.title = '记录这次训练（重量 / 次数 / 完成）';
+      btn.title = '开始计时并记录这次训练（重量 / 次数 / RPE / 完成）';
       var meta = head.querySelector('.day-meta');
       if (meta) head.insertBefore(btn, meta); else head.appendChild(btn);
     });
@@ -378,6 +428,21 @@
   }
 
   /* ---------------- log dialog ---------------- */
+  function logTimerTick() {
+    if (!logState || logState.mode !== 'active') return;
+    var el = document.getElementById('tpLogTimer');
+    if (el) el.textContent = fmtDuration(Math.floor((Date.now() - logStartedAt) / 1000));
+  }
+  function startLogTimer() {
+    if (logTimer) clearInterval(logTimer);
+    logStartedAt = Date.now();
+    logTimer = setInterval(logTimerTick, 250);
+    logTimerTick();
+  }
+  function stopLogTimer() {
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
+  }
+
   function openLogDialog(card) {
     var plan = currentPlan();
     if (!plan) return;
@@ -399,97 +464,198 @@
     var dayTitle = tEl ? tEl.textContent.trim() : ('训练 ' + day);
     var unit = currentUnit();
 
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
+    logState = null;
+
     document.getElementById('tpLogTitle').textContent = '第 ' + week + ' 周 · DAY ' + day + ' · ' + dayTitle;
     document.getElementById('tpLogSub').textContent = plan.title + ' · 正在读取…';
     document.getElementById('tpLogBody').innerHTML = '<div style="padding:26px 0;text-align:center;color:#7b776c;font-size:13px">加载中…</div>';
     document.getElementById('tpLogDelete').style.display = 'none';
     document.getElementById('tpLogSave').disabled = true;
+    document.getElementById('tpFootHint').textContent = '';
     showModal(dlg);
 
-    sb.from('sessions').select('*').eq('plan_id', plan.id).eq('week', week).eq('day', day).maybeSingle().then(function (res) {
+    var pSession = sb.from('sessions').select('*').eq('plan_id', plan.id).eq('week', week).eq('day', day).maybeSingle();
+    var pSwap = loadSwapMap();
+    Promise.all([pSession, pSwap]).then(function (arr) {
+      var res = arr[0];
       var data = res && !res.error ? res.data : null;
-      var entries, dateVal = todayStr(), note = '', existingId = null;
       if (data) {
-        entries = normEntries(data.entries);
-        dateVal = data.trained_on || dateVal;
-        note = data.note || '';
-        existingId = data.id || null;
-        unit = data.unit || unit;
+        logState = {
+          plan: plan, week: week, day: day, dayTitle: dayTitle, unit: data.unit || unit,
+          entries: normEntries(data.entries), existingId: data.id || null,
+          dateStr: data.trained_on || todayStr(), note: data.note || '',
+          mode: 'review', durationSec: data.duration_sec || 0,
+          startedAt: data.started_at || null, finishedAt: data.finished_at || null
+        };
       } else {
-        entries = parseDayCard(card);
+        logState = {
+          plan: plan, week: week, day: day, dayTitle: dayTitle, unit: unit,
+          entries: parseDayCard(card), existingId: null,
+          dateStr: todayStr(), note: '',
+          mode: 'active', durationSec: 0, startedAt: null, finishedAt: null
+        };
       }
-      logState = { plan: plan, week: week, day: day, dayTitle: dayTitle, unit: unit, entries: entries, existingId: existingId };
-      renderLogDialog(dateVal, note);
+      renderLogDialog();
+      if (logState.mode === 'active') startLogTimer(); else stopLogTimer();
+      document.getElementById('tpLogSave').disabled = !logState.entries.length;
     }).catch(function () {
-      logState = { plan: plan, week: week, day: day, dayTitle: dayTitle, unit: unit, entries: parseDayCard(card), existingId: null };
-      renderLogDialog(todayStr(), '');
+      logState = {
+        plan: plan, week: week, day: day, dayTitle: dayTitle, unit: unit,
+        entries: parseDayCard(card), existingId: null,
+        dateStr: todayStr(), note: '',
+        mode: 'active', durationSec: 0, startedAt: null, finishedAt: null
+      };
+      renderLogDialog();
+      startLogTimer();
     });
   }
 
-  function renderLogDialog(dateVal, note) {
+  function renderLogDialog() {
     var st = logState;
     if (!st) return;
     document.getElementById('tpLogTitle').textContent = '第 ' + st.week + ' 周 · DAY ' + st.day + ' · ' + st.dayTitle;
-    document.getElementById('tpLogSub').textContent = st.plan.title + ' · 重量单位 ' + st.unit + ' · 按实际做的填，做完打勾';
-    var html = '';
-    html += '<div class="tp-log-meta">' +
-      '<label>日期<input type="date" id="tpLogDate" value="' + esc(dateVal) + '"></label>' +
-      '<label class="tp-note">备注（选填）<input type="text" id="tpLogNote" maxlength="200" placeholder="状态、体重、睡眠…" value="' + esc(note || '') + '"></label>' +
-    '</div>';
+    document.getElementById('tpLogSub').textContent = st.plan.title + ' · 重量单位 ' + st.unit + ' · 每组重量 / 次数 / RPE，做完打勾';
 
+    var meta = '<div class="tp-log-meta">' +
+      '<label>日期<input type="date" id="tpLogDate" value="' + esc(st.dateStr) + '"></label>' +
+      '<label class="tp-note">备注（选填）<input type="text" id="tpLogNote" maxlength="200" placeholder="状态、体重、睡眠…" value="' + esc(st.note) + '"></label>' +
+    '</div>';
+    document.getElementById('tpLogBody').innerHTML = meta + '<div id="tpLogExs"></div>';
+    renderLogExs();
+    renderLogChrome();
+    document.getElementById('tpLogDelete').style.display = st.existingId ? '' : 'none';
+  }
+
+  function renderLogExs() {
+    var st = logState;
+    if (!st) return;
+    var host = document.getElementById('tpLogExs');
+    if (!host) return;
+    var html = '';
     if (!st.entries.length) {
-      html += '<div style="padding:20px 0;text-align:center;color:#7b776c;font-size:13px">这个训练日没有可记录的动作。</div>';
+      html = '<div style="padding:20px 0;text-align:center;color:#7b776c;font-size:13px">这个训练日没有可记录的动作。</div>';
     }
-    st.entries.forEach(function (ex, ei) {
-      html += '<div class="tp-ex">' +
-        '<div class="tp-ex-head"><span class="tp-ex-name">' + esc(ex.name) + '</span>' +
-        (ex.tag ? '<span class="tp-tag">' + esc(ex.tag) + '</span>' : '') + '</div>' +
-        '<div class="tp-sets">' +
-          '<div class="tp-set-row tp-set-head"><span></span><span>重量（' + esc(st.unit) + '）</span><span>次数</span><span>完成</span></div>';
+    st.entries.forEach(function (ex, i) {
+      var replaced = ex.orig && ex.name !== ex.orig;
+      var opts = (swapMap[ex.orig] || []).slice();
+      var chips = opts.map(function (o) {
+        return '<button type="button" class="tp-chip-btn" data-act="pick" data-name="' + esc(o) + '">' + esc(o) + '</button>';
+      }).join('');
+      html += '<div class="tp-ex' + (ex.openSwap ? ' swapping' : '') + '" data-ex="' + i + '">' +
+        '<div class="tp-ex-head">' +
+          '<div class="tp-ex-title">' +
+            '<span class="tp-ex-name">' + esc(ex.name) + '</span>' +
+            (ex.tag ? '<span class="tp-tag">' + esc(ex.tag) + '</span>' : '') +
+            (replaced ? '<span class="tp-ex-replaced">原：' + esc(ex.orig) + ' · <button type="button" class="tp-link" data-act="restore">换回</button></span>' : '') +
+          '</div>' +
+          '<button type="button" class="tp-swap-btn' + (ex.openSwap ? ' on' : '') + '" data-act="swap">⇄ 替换动作</button>' +
+        '</div>';
+      if (ex.openSwap) {
+        html += '<div class="tp-swap-panel">' +
+          '<div class="tp-swap-title">替换「' + esc(ex.name) + '」为：</div>' +
+          (opts.length ? '<div class="tp-swap-chips">' + chips + '</div>' : '<div class="tp-swap-empty">暂无建议选项，可直接输入自定义动作名。</div>') +
+          '<div class="tp-swap-custom">' +
+            '<input type="text" class="tp-swap-input" placeholder="或输入自定义动作名…" maxlength="40">' +
+            '<button type="button" class="tp-btn primary small" data-act="custom">使用这个动作</button>' +
+            '<button type="button" class="tp-btn small" data-act="closeswap">取消</button>' +
+          '</div>' +
+        '</div>';
+      }
+      html += '<div class="tp-sets">' +
+        '<div class="tp-set-row tp-set-head"><span></span><span>重量（' + esc(st.unit) + '）</span><span>次数</span><span>RPE</span><span>完成</span></div>';
       ex.sets.forEach(function (s, si) {
-        html += '<div class="tp-set-row">' +
+        html += '<div class="tp-set-row' + (s.done ? ' done' : '') + '">' +
           '<span class="tp-set-idx">' + (si + 1) + '</span>' +
-          '<input class="tp-in tp-w" data-ex="' + ei + '" data-set="' + si + '" type="number" inputmode="decimal" step="0.5" min="0" placeholder="重量" value="' + (s.weight != null ? esc(s.weight) : '') + '">' +
-          '<input class="tp-in tp-r" data-ex="' + ei + '" data-set="' + si + '" type="number" inputmode="numeric" step="1" min="0" placeholder="次数" value="' + (s.reps != null ? esc(s.reps) : '') + '">' +
-          '<label class="tp-check"><input type="checkbox" class="tp-d" data-ex="' + ei + '" data-set="' + si + '"' + (s.done ? ' checked' : '') + '></label>' +
+          '<input class="tp-in tp-w" data-ex="' + i + '" data-set="' + si + '" type="number" inputmode="decimal" step="0.5" min="0" placeholder="重量" value="' + (s.weight != null ? esc(s.weight) : '') + '">' +
+          '<input class="tp-in tp-r" data-ex="' + i + '" data-set="' + si + '" type="number" inputmode="numeric" step="1" min="0" placeholder="次数" value="' + (s.reps != null ? esc(s.reps) : '') + '">' +
+          '<input class="tp-in tp-rpe" data-ex="' + i + '" data-set="' + si + '" type="number" inputmode="decimal" step="0.5" min="1" max="10" placeholder="—" value="' + (s.rpe != null ? esc(s.rpe) : '') + '">' +
+          '<label class="tp-check"><input type="checkbox" class="tp-d" data-ex="' + i + '" data-set="' + si + '"' + (s.done ? ' checked' : '') + '></label>' +
         '</div>';
       });
       html += '</div></div>';
     });
-
-    document.getElementById('tpLogBody').innerHTML = html;
-    document.getElementById('tpLogDelete').style.display = st.existingId ? '' : 'none';
-    document.getElementById('tpLogSave').disabled = !st.entries.length;
+    host.innerHTML = html;
   }
 
-  function closeLogDialog() { hideModal(document.getElementById('tpLogDialog')); }
+  function renderLogChrome() {
+    var st = logState;
+    if (!st) return;
+    var active = st.mode === 'active';
+    document.getElementById('tpLogState').textContent = active ? '进行中' : '已完成';
+    document.getElementById('tpLogState').className = active ? 'tp-log-run' : '';
+    document.getElementById('tpTimerBox').classList.toggle('stopped', !active);
+    var num = document.getElementById('tpLogTimer');
+    num.classList.toggle('live', active);
+    if (active) {
+      document.getElementById('tpTimerLabel').textContent = '计时中';
+      document.getElementById('tpFootHint').textContent = '点「完成并保存」才会结束计时并保存入库';
+      document.getElementById('tpLogCancel').textContent = '放弃';
+      document.getElementById('tpLogSave').textContent = '▶ 完成并保存';
+    } else {
+      num.textContent = st.durationSec ? fmtDuration(st.durationSec) : '—';
+      document.getElementById('tpTimerLabel').textContent = st.durationSec ? '用时（已停表）' : '已停表';
+      document.getElementById('tpFootHint').textContent = '记录已完成；修改后点「保存修改」更新（不会重新计时）';
+      document.getElementById('tpLogCancel').textContent = '关闭';
+      document.getElementById('tpLogSave').textContent = '保存修改';
+    }
+  }
+
+  function syncLogFromDom() {
+    if (!logState) return;
+    var d = document.getElementById('tpLogDate');
+    var n = document.getElementById('tpLogNote');
+    if (d) logState.dateStr = d.value || logState.dateStr;
+    if (n) logState.note = n.value || '';
+    $$('#tpLogExs .tp-w').forEach(function (el) { logState.entries[+el.dataset.ex].sets[+el.dataset.set].weight = toNumOrNull(el.value); });
+    $$('#tpLogExs .tp-r').forEach(function (el) { logState.entries[+el.dataset.ex].sets[+el.dataset.set].reps = toNumOrNull(el.value); });
+    $$('#tpLogExs .tp-rpe').forEach(function (el) { logState.entries[+el.dataset.ex].sets[+el.dataset.set].rpe = toNumOrNull(el.value); });
+    $$('#tpLogExs .tp-d').forEach(function (el) { logState.entries[+el.dataset.ex].sets[+el.dataset.set].done = el.checked; });
+  }
+
+  function requestCloseLog() {
+    if (!logState) { hideLogDialog(); return; }
+    if (logState.mode === 'active') {
+      if (!window.confirm('还没点「完成并保存」，确定放弃本次记录吗？')) return;
+    }
+    closeLogDialog();
+  }
+  function hideLogDialog() {
+    stopLogTimer();
+    hideModal(document.getElementById('tpLogDialog'));
+  }
+  function closeLogDialog() {
+    hideLogDialog();
+    logState = null;
+  }
 
   function collectLogEntries() {
-    if (!logState) return [];
-    return logState.entries.map(function (ex, ei) {
-      var sets = ex.sets.map(function (s, si) {
-        var wEl = document.querySelector('#tpLogBody .tp-w[data-ex="' + ei + '"][data-set="' + si + '"]');
-        var rEl = document.querySelector('#tpLogBody .tp-r[data-ex="' + ei + '"][data-set="' + si + '"]');
-        var dEl = document.querySelector('#tpLogBody .tp-d[data-ex="' + ei + '"][data-set="' + si + '"]');
-        var w = wEl ? parseFloat(wEl.value) : NaN;
-        var r = rEl ? parseInt(rEl.value, 10) : NaN;
-        return {
-          weight: (isFinite(w) && w >= 0) ? Math.round(w * 100) / 100 : null,
-          reps: (isFinite(r) && r >= 0) ? r : null,
-          done: !!(dEl && dEl.checked)
-        };
-      });
-      return { name: ex.name, tag: ex.tag || '', sets: sets };
+    return logState.entries.map(function (ex) {
+      return {
+        name: ex.name,
+        orig: ex.orig || ex.name,
+        tag: ex.tag || '',
+        sets: ex.sets.map(function (s) {
+          return { weight: s.weight, reps: s.reps, rpe: s.rpe, done: !!s.done };
+        })
+      };
     });
   }
 
   function saveLog() {
     if (!logState || !currentUser) return;
+    syncLogFromDom();
     var btn = document.getElementById('tpLogSave');
-    if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
-    var dateEl = document.getElementById('tpLogDate');
-    var noteEl = document.getElementById('tpLogNote');
-    var entries = collectLogEntries();
+    if (btn) { btn.disabled = true; }
+    var wasActive = logState.mode === 'active';
+    var dur = logState.durationSec || null;
+    var startedAt = logState.startedAt || null;
+    var finishedAt = logState.finishedAt || null;
+    if (wasActive) {
+      dur = Math.max(1, Math.floor((Date.now() - logStartedAt) / 1000));
+      startedAt = new Date(logStartedAt).toISOString();
+      finishedAt = new Date().toISOString();
+    }
     var payload = {
       user_id: currentUser.id,
       plan_id: logState.plan.id,
@@ -497,24 +663,24 @@
       week: logState.week,
       day: logState.day,
       day_title: logState.dayTitle,
-      trained_on: (dateEl && dateEl.value) || todayStr(),
-      entries: entries,
-      note: (noteEl && noteEl.value.trim()) || null,
-      unit: logState.unit
+      trained_on: logState.dateStr || todayStr(),
+      entries: collectLogEntries(),
+      note: (logState.note && logState.note.trim()) || null,
+      unit: logState.unit,
+      duration_sec: dur,
+      started_at: startedAt,
+      finished_at: finishedAt
     };
     sb.from('sessions').upsert(payload, { onConflict: 'user_id,plan_id,week,day' }).select('id').then(function (res) {
-      if (btn) { btn.disabled = false; btn.textContent = '保存训练'; }
-      if (res && res.error) {
-        toast('保存失败：' + (res.error.message || '未知错误'));
-        return;
-      }
-      if (logState && res && res.data && res.data[0]) logState.existingId = res.data[0].id;
+      if (btn) btn.disabled = false;
+      if (res && res.error) { toast('保存失败：' + (res.error.message || '未知错误')); return; }
+      var doneDur = dur;
       closeLogDialog();
-      toast('已保存训练记录 ✓');
+      toast(wasActive ? ('已保存训练记录 · 用时 ' + fmtDuration(doneDur) + ' ✓') : '已保存修改 ✓');
       statusKey = null;
       refreshStatus(true);
     }).catch(function (err) {
-      if (btn) { btn.disabled = false; btn.textContent = '保存训练'; }
+      if (btn) btn.disabled = false;
       toast('保存失败：' + (err && err.message ? err.message : '网络错误'));
     });
   }
@@ -534,12 +700,13 @@
   /* ---------------- auth state ---------------- */
   function handleSession(session) {
     var user = session && session.user ? session.user : null;
-    var wasUser = currentUser;
     currentUser = user;
+    adminFlag = false;
     renderWidget();
+    if (user) refreshAdmin();
     if (currentPlan() && document.getElementById('main')) {
       if (needsInjection()) injectDayButtons();
-      if (user) refreshStatus(!wasUser || true);
+      if (user) refreshStatus(true);
       else { statusMap = {}; statusKey = null; applyStatus(); }
     }
     authCbs.forEach(function (cb) { try { cb(user); } catch (e) {} });
@@ -582,11 +749,68 @@
 
     var logDlg = document.getElementById('tpLogDialog');
     if (logDlg) {
-      document.getElementById('tpLogClose').addEventListener('click', closeLogDialog);
-      document.getElementById('tpLogCancel').addEventListener('click', closeLogDialog);
+      document.getElementById('tpLogClose').addEventListener('click', requestCloseLog);
+      document.getElementById('tpLogCancel').addEventListener('click', requestCloseLog);
       document.getElementById('tpLogSave').addEventListener('click', saveLog);
       document.getElementById('tpLogDelete').addEventListener('click', deleteLog);
-      logDlg.addEventListener('click', function (e) { if (e.target === logDlg) closeLogDialog(); });
+      logDlg.addEventListener('click', function (e) { if (e.target === logDlg) requestCloseLog(); });
+      logDlg.addEventListener('cancel', function (e) { e.preventDefault(); requestCloseLog(); });
+
+      var body = document.getElementById('tpLogBody');
+      body.addEventListener('input', function (e) {
+        var t = e.target;
+        if (!t) return;
+        if (t.id === 'tpLogNote') { if (logState) logState.note = t.value; return; }
+        if (t.id === 'tpLogDate') { if (logState) logState.dateStr = t.value; return; }
+        if (!t.dataset || t.dataset.ex == null || !logState) return;
+        var ex = logState.entries[+t.dataset.ex], s = ex.sets[+t.dataset.set];
+        if (t.classList.contains('tp-w')) s.weight = toNumOrNull(t.value);
+        else if (t.classList.contains('tp-r')) s.reps = toNumOrNull(t.value);
+        else if (t.classList.contains('tp-rpe')) s.rpe = toNumOrNull(t.value);
+      });
+      body.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t && t.classList && t.classList.contains('tp-d') && logState) {
+          var ex = logState.entries[+t.dataset.ex], s = ex.sets[+t.dataset.set];
+          s.done = t.checked;
+          var row = t.closest('.tp-set-row');
+          if (row) row.classList.toggle('done', t.checked);
+        }
+      });
+      body.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+        if (!btn || !logState) return;
+        var act = btn.getAttribute('data-act');
+        var exEl = btn.closest('.tp-ex');
+        var i = +exEl.dataset.ex;
+        syncLogFromDom();
+        if (act === 'swap') {
+          logState.entries.forEach(function (x, j) { x.openSwap = (j === i) ? !x.openSwap : false; });
+          renderLogExs();
+          if (logState.entries[i].openSwap) {
+            var inp = $('#tpLogExs .tp-ex[data-ex="' + i + '"] .tp-swap-input');
+            if (inp) setTimeout(function () { inp.focus(); }, 30);
+          }
+        } else if (act === 'pick') {
+          logState.entries[i].name = btn.getAttribute('data-name');
+          logState.entries[i].openSwap = false;
+          renderLogExs();
+        } else if (act === 'restore') {
+          logState.entries[i].name = logState.entries[i].orig;
+          logState.entries[i].openSwap = false;
+          renderLogExs();
+        } else if (act === 'closeswap') {
+          logState.entries[i].openSwap = false;
+          renderLogExs();
+        } else if (act === 'custom') {
+          var inp2 = exEl.querySelector('.tp-swap-input');
+          var v = inp2 ? inp2.value.trim() : '';
+          if (!v) { if (inp2) inp2.focus(); return; }
+          logState.entries[i].name = v;
+          logState.entries[i].openSwap = false;
+          renderLogExs();
+        }
+      });
     }
   }
 
@@ -596,6 +820,7 @@
     bindUi();
     renderWidget();
     if (currentPlan()) setupPlanPage();
+    loadSwapMap();
     sb.auth.getSession().then(function (res) {
       handleSession(res && res.data ? res.data.session : null);
     }).catch(function () { handleSession(null); });
@@ -608,9 +833,12 @@
   window.TP = {
     client: sb,
     getUser: function () { return currentUser; },
+    isAdmin: isAdmin,
+    refreshAdmin: refreshAdmin,
     onAuth: function (cb) { authCbs.push(cb); try { cb(currentUser); } catch (e) {} },
     openAuth: openAuth,
-    toast: toast
+    toast: toast,
+    fmtDuration: fmtDuration
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

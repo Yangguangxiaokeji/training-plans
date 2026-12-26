@@ -66,6 +66,7 @@
   .h-ex-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
   .h-ex-name{font-weight:700;font-size:13.5px}
   .h-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#eef1f5;color:#5d6b7e}
+  .h-orig{font-size:10.5px;color:#9a9588}
   .h-sets{display:flex;gap:6px;flex-wrap:wrap}
   .chip{font:600 11.5px var(--num);background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 7px;color:#5d5a50;white-space:nowrap}
   .chip.done{background:#e9f6ee;border-color:#cfe8d6;color:#1b7a44}
@@ -153,6 +154,13 @@
     var v = Math.round(n * 10) / 10;
     return Math.floor(v) === v ? String(v) : v.toFixed(1);
   }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var mm = m < 10 ? '0' + m : '' + m;
+    var ss = s < 10 ? '0' + s : '' + s;
+    return h > 0 ? (h + ':' + mm + ':' + ss) : (mm + ':' + ss);
+  }
   function countsOf(entries) {
     var total = 0, done = 0;
     (entries || []).forEach(function (ex) {
@@ -176,7 +184,8 @@
       var entries = Array.isArray(r.entries) ? r.entries : [];
       var c = countsOf(entries), vol = volumeOf(entries);
       var unit = r.unit || 'kg';
-      var sub = entries.length + ' 个动作 · 完成 ' + c.done + ' / ' + c.total + ' 组' +
+      var sub = (r.duration_sec ? '用时 ' + fmtDuration(r.duration_sec) + ' · ' : '') +
+        entries.length + ' 个动作 · 完成 ' + c.done + ' / ' + c.total + ' 组' +
         (vol > 0 ? ' · 总容量 ' + Math.round(vol).toLocaleString('zh-CN') + ' ' + esc(unit) : '');
       var body = '';
       entries.forEach(function (ex) {
@@ -187,10 +196,12 @@
           } else {
             txt = (typeof s.reps === 'number' ? s.reps + ' 次' : '—');
           }
+          if (typeof s.rpe === 'number') txt += ' @' + fmtNum(s.rpe);
           return '<span class="chip' + (s.done ? ' done' : '') + '">' + esc(txt) + (s.done ? ' ✓' : '') + '</span>';
         }).join('');
         body += '<div class="h-ex"><div class="h-ex-head"><span class="h-ex-name">' + esc(ex.name || '动作') + '</span>' +
-          (ex.tag ? '<span class="h-tag">' + esc(ex.tag) + '</span>' : '') + '</div>' +
+          (ex.tag ? '<span class="h-tag">' + esc(ex.tag) + '</span>' : '') +
+          (ex.orig && ex.orig !== ex.name ? '<span class="h-orig">原：' + esc(ex.orig) + '</span>' : '') + '</div>' +
           '<div class="h-sets">' + setsHtml + '</div></div>';
       });
       if (r.note) body += '<div class="h-note">备注：' + esc(r.note) + '</div>';

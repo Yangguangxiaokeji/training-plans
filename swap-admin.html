@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>替换动作维护 · 训练计划库</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
+<style>
+  :root{--bg:#f3f1ea;--ink:#15171a;--muted:#7b776c;--line:#e5e1d6;--num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;}
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);
+    font-family:"Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:radial-gradient(1000px 520px at 88% -8%, #fff6df 0, rgba(255,246,223,0) 62%),
+      radial-gradient(820px 460px at -8% 0%, #eaf0ff 0, rgba(234,240,255,0) 58%), var(--bg);
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:0 22px 70px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 0 4px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+  .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(140deg,#f7c766,#e07b1a);color:#141414;display:grid;place-items:center;font:800 16px var(--num);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+  .bt{font-weight:700;font-size:15px;letter-spacing:.4px}
+  .bs{font-size:10.5px;color:var(--muted);letter-spacing:1.6px;font-family:Consolas,monospace;display:block;margin-top:2px}
+  .back{font-size:12.5px;font-weight:600;color:#4b483f;text-decoration:none;border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:999px}
+  .back:hover{border-color:#c9c4b5;color:#15171a}
+
+  .hero{padding:40px 0 8px}
+  .kicker{font:600 11px Consolas,"SFMono-Regular",monospace;letter-spacing:2.8px;color:var(--muted)}
+  .hero h1{margin:12px 0 11px;font-size:42px;letter-spacing:-1.5px;line-height:1.05;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .adm-tag{font-size:11px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-radius:999px;background:#e8f0ff;color:#2453d4}
+  .hero p{margin:0;max-width:660px;color:#5f5b50;font-size:13.5px;line-height:1.9}
+
+  .gate{background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 24px;text-align:center;margin-top:24px}
+  .gate-title{font-size:18px;font-weight:700}
+  .gate-sub{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.7}
+  .btn-main{margin-top:15px;border:1px solid #15171a;background:#15171a;color:#fff;font:600 13px inherit;padding:11px 18px;border-radius:999px;cursor:pointer}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:22px 0 14px}
+  .search{flex:1;min-width:180px;height:38px;border:1px solid #ddd8ca;border-radius:10px;padding:0 12px;font:500 13px inherit;background:#fff;outline:0;color:var(--ink)}
+  .search:focus{border-color:#2453d4}
+  .tbtn{height:38px;border:1px solid var(--line);background:#fff;color:#3d3a33;font:600 12.5px inherit;padding:0 13px;border-radius:10px;cursor:pointer;white-space:nowrap}
+  .tbtn:hover{border-color:#c9c4b5;background:#fbfaf6}
+  .tbtn.primary{background:#15171a;color:#fff;border-color:#15171a}
+  .tbtn.primary:hover{background:#2a2d32}
+  .add-ex{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .add-ex input{flex:1;min-width:180px;height:38px;border:1px solid #ddd8ca;border-radius:10px;padding:0 12px;font:500 13px inherit;background:#fff;outline:0}
+  .add-ex input:focus{border-color:#2453d4}
+  .muted-note{font-size:12px;color:#8a8578;line-height:1.8;margin:0 0 18px}
+
+  .ae{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;margin-bottom:10px}
+  .ae-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .ae-name{font-weight:700;font-size:15px}
+  .ae-count{font-size:11px;color:var(--muted);font-weight:600}
+  .ae-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .ae-empty{font-size:12px;color:#9a9588}
+  .achip{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfd9ea;background:#f7f9ff;color:#33415c;font:600 12px/1 inherit;padding:6px 8px 6px 10px;border-radius:999px}
+  .achip button{border:0;background:transparent;color:#8494ad;font-size:14px;line-height:1;cursor:pointer;padding:0 1px}
+  .achip button:hover{color:#b23c0d}
+  .ae-add{display:flex;gap:6px;flex-wrap:wrap}
+  .ae-add input{flex:1;min-width:150px;height:34px;border:1px solid #ddd8ca;border-radius:9px;padding:0 10px;font:500 12.5px inherit;background:#fcfbf8;outline:0;color:var(--ink)}
+  .ae-add input:focus{border-color:#2453d4;background:#fff}
+  .ae-add button{height:34px;border:1px solid #15171a;background:#15171a;color:#fff;font:600 12px inherit;padding:0 12px;border-radius:9px;cursor:pointer}
+  .ae-add button:hover{background:#2a2d32}
+  .no-results{font-size:13px;color:var(--muted);padding:16px 2px}
+  @media (max-width:600px){
+    .hero h1{font-size:32px}
+    .ae{padding:12px 12px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">
+      <span class="mark">TP</span>
+      <span><span class="bt">训练计划库</span><span class="bs">TRAINING PLANS</span></span>
+    </a>
+    <a class="back" href="index.html">← 返回计划库</a>
+  </div>
+
+  <header class="hero">
+    <div class="kicker">ADMIN · SWAP OPTIONS</div>
+    <h1>替换动作维护 <span class="adm-tag">仅管理员</span></h1>
+    <p>维护「记录训练」弹窗里每个动作的 <b>⇄ 替换动作</b> 推荐选项。这里的改动会实时写进 Supabase 的 <code>swap_options</code> 表；只有管理员账号可以访问和修改（前端检查 + 数据库行级权限双重限制）。</p>
+  </header>
+
+  <div id="gateLogin" class="gate" hidden>
+    <div class="gate-title">请先登录管理员账号</div>
+    <div class="gate-sub">这个页面只对管理员开放，请先用管理员邮箱登录。</div>
+    <button class="btn-main" id="btnLogin" type="button">登录 / 注册</button>
+  </div>
+
+  <div id="gateDeny" class="gate" hidden>
+    <div class="gate-title">无权限</div>
+    <div class="gate-sub" id="denySub">当前账号不是管理员，不能维护替换动作。<br>（数据库层面也只允许管理员写入，普通账号即使直接调用接口也改不了。）</div>
+    <a class="btn-main" href="index.html" style="display:inline-block;text-decoration:none">← 返回计划库</a>
+  </div>
+
+  <div id="adminWrap" hidden>
+    <div class="toolbar">
+      <input id="searchInput" class="search" type="search" placeholder="搜索动作名，如：深蹲 / 卧推 / 划船…">
+      <button id="refreshBtn" class="tbtn" type="button">刷新</button>
+    </div>
+    <div class="add-ex">
+      <input id="newExInput" type="text" maxlength="30" placeholder="新增一个动作名（如：六角杠硬拉），然后给它加替换选项…">
+      <button id="addExBtn" class="tbtn primary" type="button">添加动作</button>
+    </div>
+    <p class="muted-note">说明：选项按原动作名（计划里的动作）归类。在记录弹窗点「替换动作」时会显示这些选项；另外用户也可以自己输入自定义动作名。删除/添加后立即生效，回到计划页重新打开「记录」即可看到。</p>
+    <div id="aeList"></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var sb = window.TP.client;
+  var BASE_EXERCISES = ['深蹲','卧推','硬拉','暂停深蹲','暂停硬拉','窄距卧推','Spoto 卧推','抬腿卧推','上背水平拉','上背竖直拉','肩部','暂停上背水平拉','上斜哑铃划船','弹力带反向飞鸟','潘德雷划船','山羊挺身','引体向上','哑铃夹胸','腿举','侧平举','俯身杠铃划船','高位下拉','杠铃划船','杠铃推举','背部训练','臀部训练','选做动作 1','选做动作 2'];
+  var allExercises = BASE_EXERCISES.slice();
+  var rows = [];          // [{id, exercise, option, sort}]
+  var extraEx = [];       // 本地新增、尚无选项的动作
+  var keyword = '';
+  var loaded = false;
+
+  var gateLogin = document.getElementById('gateLogin');
+  var gateDeny = document.getElementById('gateDeny');
+  var adminWrap = document.getElementById('adminWrap');
+  var listEl = document.getElementById('aeList');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
+  }
+  function refreshList() { render(); }
+
+  document.getElementById('btnLogin').addEventListener('click', function () { window.TP.openAuth('请使用管理员账号登录。'); });
+  document.getElementById('searchInput').addEventListener('input', function (e) { keyword = (e.target.value || '').trim(); render(); });
+  document.getElementById('refreshBtn').addEventListener('click', function () { load(true); });
+  document.getElementById('addExBtn').addEventListener('click', function () {
+    var inp = document.getElementById('newExInput');
+    var v = (inp.value || '').trim();
+    if (!v) { inp.focus(); return; }
+    if (allExercises.indexOf(v) < 0) { allExercises.push(v); extraEx.push(v); }
+    inp.value = '';
+    keyword = '';
+    document.getElementById('searchInput').value = '';
+    render();
+    setTimeout(function () {
+      var cards = document.querySelectorAll('.ae');
+      if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  });
+
+  function showGate(which) {
+    gateLogin.hidden = which !== 'login';
+    gateDeny.hidden = which !== 'deny';
+    adminWrap.hidden = which !== 'admin';
+  }
+
+  function optionsOf(ex) {
+    return rows.filter(function (r) { return r.exercise === ex; }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+  }
+
+  function render() {
+    var list = allExercises.slice();
+    rows.forEach(function (r) { if (list.indexOf(r.exercise) < 0) list.push(r.exercise); });
+    var kw = keyword.toLowerCase();
+    var html = '';
+    list.forEach(function (ex) {
+      if (kw && ex.toLowerCase().indexOf(kw) < 0) return;
+      var opts = optionsOf(ex);
+      var chips = opts.map(function (o) {
+        return '<span class="achip">' + esc(o.option) + '<button type="button" title="删除这个选项" data-act="del" data-id="' + esc(o.id) + '">×</button></span>';
+      }).join('');
+      html += '<div class="ae" data-ex="' + esc(ex) + '">' +
+        '<div class="ae-head"><span class="ae-name">' + esc(ex) + '</span><span class="ae-count">' + opts.length + ' 个选项</span></div>' +
+        '<div class="ae-chips">' + (chips || '<span class="ae-empty">还没有替换选项</span>') + '</div>' +
+        '<div class="ae-add">' +
+          '<input type="text" maxlength="40" placeholder="新增替换动作（如：暂停深蹲 / 前蹲）…">' +
+          '<button type="button" data-act="add">添加</button>' +
+        '</div>' +
+      '</div>';
+    });
+    if (!html) html = '<div class="no-results">没有匹配「' + esc(keyword) + '」的动作。</div>';
+    listEl.innerHTML = html;
+  }
+
+  function load(force) {
+    if (loaded && !force) return;
+    listEl.innerHTML = '<div class="no-results">正在加载…</div>';
+    sb.from('swap_options').select('id,exercise,option,sort').order('exercise', { ascending: true }).order('sort', { ascending: true }).then(function (res) {
+      if (res.error) { listEl.innerHTML = '<div class="no-results">加载失败：' + esc(res.error.message) + '</div>'; return; }
+      loaded = true;
+      rows = (res.data || []).map(function (r) { return { id: r.id, exercise: r.exercise, option: r.option, sort: r.sort }; });
+      render();
+    }).catch(function (err) {
+      listEl.innerHTML = '<div class="no-results">加载失败：' + esc((err && err.message) || '网络错误') + '</div>';
+    });
+  }
+
+  listEl.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    var card = btn.closest('.ae');
+    var ex = card ? card.getAttribute('data-ex') : '';
+    var act = btn.getAttribute('data-act');
+    if (act === 'add') {
+      var inp = card.querySelector('.ae-add input');
+      var v = (inp.value || '').trim();
+      if (!v) { inp.focus(); return; }
+      if (optionsOf(ex).some(function (o) { return o.option === v; })) { window.TP.toast('「' + v + '」已经在列表里了'); return; }
+      var maxSort = optionsOf(ex).reduce(function (m, o) { return Math.max(m, o.sort || 0); }, -1);
+      btn.disabled = true;
+      sb.from('swap_options').insert({ exercise: ex, option: v, sort: maxSort + 1 }).select('id,exercise,option,sort').then(function (res) {
+        btn.disabled = false;
+        if (res.error) {
+          window.TP.toast(/duplicate|unique/i.test(res.error.message || '') ? '这个选项已经有了' : ('添加失败：' + res.error.message));
+          return;
+        }
+        (res.data || []).forEach(function (r) { rows.push({ id: r.id, exercise: r.exercise, option: r.option, sort: r.sort }); });
+        inp.value = '';
+        render();
+        window.TP.toast('已添加：' + v);
+      }).catch(function (err) { btn.disabled = false; window.TP.toast('添加失败：' + ((err && err.message) || '网络错误')); });
+    } else if (act === 'del') {
+      var id = btn.getAttribute('data-id');
+      var row = rows.filter(function (r) { return String(r.id) === String(id); })[0];
+      if (!row) return;
+      if (!window.confirm('删除「' + row.exercise + '」的替换选项「' + row.option + '」？')) return;
+      btn.disabled = true;
+      sb.from('swap_options').delete().eq('id', row.id).then(function (res) {
+        btn.disabled = false;
+        if (res.error) { window.TP.toast('删除失败：' + (res.error.message || '未知错误')); return; }
+        rows = rows.filter(function (r) { return String(r.id) !== String(id); });
+        render();
+        window.TP.toast('已删除：' + row.option);
+      }).catch(function (err) { btn.disabled = false; window.TP.toast('删除失败：' + ((err && err.message) || '网络错误')); });
+    }
+  });
+
+  window.TP.onAuth(function (user) {
+    if (!user) { loaded = false; showGate('login'); return; }
+    window.TP.refreshAdmin().then(function (ok) {
+      if (!ok) { showGate('deny'); return; }
+      showGate('admin');
+      load(true);
+    });
+  });
+})();
+</script>
+</body>
+</html>

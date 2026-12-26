@@ -88,7 +88,7 @@ dialog.tp-dlg::backdrop{background:rgba(15,15,16,.5);backdrop-filter:blur(2px)}
 .tp-ex-name{font-weight:700;font-size:15px}
 .tp-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:#eef1f5;color:#5d6b7e;white-space:nowrap}
 .tp-sets{display:flex;flex-direction:column;gap:5px}
-.tp-set-row{display:grid;grid-template-columns:28px 1fr 1fr 44px;gap:8px;align-items:center}
+.tp-set-row{display:grid;grid-template-columns:26px 1fr 1fr 64px 40px;gap:8px;align-items:center}
 .tp-set-head{font-size:10.5px;font-weight:700;color:var(--tp-muted);letter-spacing:.3px}
 .tp-set-idx{font:700 12px var(--tp-num);color:#9a9588;text-align:center}
 .tp-in{height:36px;border:1px solid #ddd8ca;border-radius:9px;padding:0 9px;font:600 14px var(--tp-num),"Microsoft YaHei",sans-serif;background:#fcfbf8;color:var(--tp-ink);outline:0;width:100%;text-align:right;-moz-appearance:textfield}
@@ -112,9 +112,50 @@ dialog.tp-dlg::backdrop{background:rgba(15,15,16,.5);backdrop-filter:blur(2px)}
   .tp-dlg-body{padding:12px 14px 4px}
   .tp-dlg-head{padding:16px 16px 10px}
   .tp-dlg-foot{padding:10px 14px 14px}
-  .tp-set-row{grid-template-columns:24px 1fr 1fr 38px;gap:6px}
+  .tp-set-row{grid-template-columns:22px 1fr 1fr 54px 34px;gap:6px}
   .tp-user{max-width:120px}
 }
 @media print{
   .tp-widget,.tp-dlg,.tp-toast,.tp-log-btn{display:none!important}
+}
+
+/* ---------- timer / swap / RPE (v2 logging dialog) ---------- */
+.tp-dlg-head-main{flex:1;min-width:0}
+.tp-log-run{color:#1b7a44}
+.tp-timer{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding-left:6px}
+.tp-timer-num{font:700 30px/1 "Bahnschrift","DIN Alternate","Roboto Condensed",sans-serif;letter-spacing:.5px;color:#15171a}
+.tp-timer-num.live{color:#1b7a44}
+.tp-timer-label{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:var(--tp-muted);letter-spacing:.4px}
+.tp-timer-dot{width:7px;height:7px;border-radius:50%;background:#1b7a44;animation:tp-pulse 1.2s infinite}
+.tp-timer.stopped .tp-timer-dot{background:#b9b3a3;animation:none}
+@keyframes tp-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+.tp-ex.swapping{border-color:#bcd0ff;background:#fff}
+.tp-ex-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tp-ex-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.tp-ex-replaced{font-size:10.5px;color:#9a9588}
+.tp-link{border:0;background:transparent;padding:0;color:#2453d4;font-size:10.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.tp-swap-btn{border:1px solid var(--tp-line);background:#fbfaf6;color:#5d5a50;font:600 11px/1 "Inter","PingFang SC","Microsoft YaHei",sans-serif;padding:5px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:all .12s}
+.tp-swap-btn:hover{background:#f2f4ff;border-color:#bcd0ff;color:#2453d4}
+.tp-swap-btn.on{background:#eaf1ff;border-color:#9fb8ff;color:#2453d4}
+.tp-swap-panel{margin:0 0 9px;padding:10px 10px 9px;background:#f7f9ff;border:1px dashed #bcd0ff;border-radius:11px}
+.tp-swap-title{font-size:11px;font-weight:700;color:#3d5a9a;margin-bottom:7px}
+.tp-swap-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tp-swap-empty{font-size:11.5px;color:#7b776c;margin-bottom:8px;line-height:1.5}
+.tp-chip-btn{border:1px solid #cfd9ea;background:#fff;color:#3d4a61;font:600 11.5px/1 "Inter","PingFang SC","Microsoft YaHei",sans-serif;padding:6px 9px;border-radius:999px;cursor:pointer}
+.tp-chip-btn:hover{background:#2453d4;border-color:#2453d4;color:#fff}
+.tp-swap-custom{display:flex;gap:6px;flex-wrap:wrap}
+.tp-swap-input{flex:1;min-width:140px;height:32px;border:1px solid #cfd9ea;border-radius:8px;padding:0 9px;font:500 12.5px "Inter","Microsoft YaHei",sans-serif;outline:0;background:#fff;color:var(--tp-ink)}
+.tp-swap-input:focus{border-color:#2453d4}
+.tp-btn.small{height:32px;padding:0 10px;font-size:11.5px;border-radius:9px}
+.tp-foot-hint{font-size:11px;color:#9a9588}
+.tp-in.tp-rpe{font-size:13px;background:#f6f6fb}
+.tp-set-row.done .tp-in{background:#f2faf5;border-color:#cfe8d6}
+.tp-set-row.done .tp-set-idx{color:#1b7a44}
+
+@media (max-width:700px){
+  .tp-dlg-head{flex-wrap:wrap}
+  .tp-timer{flex-direction:row;align-items:center;gap:8px;order:3;flex-basis:100%;padding-left:0}
+  .tp-timer-num{font-size:24px}
+  .tp-foot-hint{flex-basis:100%}
 }
